@@ -209,6 +209,21 @@ button.tr:hover,.tr.click:hover{background:var(--hover)}
 button.tag:hover{border-color:var(--ink3)}
 
 #app{min-height:calc(100vh - 44px)}
+.rb-btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.rb-btn:hover{background:var(--hover)}
+.pvbar{display:flex;gap:10px 14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:9px 16px;background:var(--soft);border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2);text-align:center}
+.pvbar b{color:var(--ink);font-weight:500}
+.scanbar{display:flex;justify-content:center;padding:14px 16px 0}
+.sidescan{width:100%;margin:0 0 12px;min-height:42px}
+.picklist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden}
+.pick{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;cursor:pointer;text-align:left;min-height:60px}
+.pick:last-child{border-bottom:0}.pick:hover{background:var(--hover)}.pick.on{background:var(--soft)}
+.pick b{font-weight:500}.pick .i{color:var(--ink3)}
+.plabel2{font-size:11px;color:var(--ink3);margin:6px 0 -6px;letter-spacing:.06em;font-weight:500}
+.notice{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:16px;cursor:pointer;font:inherit;color:var(--ink)}
+.sect2{margin-bottom:28px}
+@media(max-width:900px){.hscan{display:none}}.sect2>h3{font-size:11px;letter-spacing:.06em;color:var(--ink3);font-weight:500;margin:0 0 10px}
+@media(max-width:600px){.pvbar{font-size:12px;padding:8px 12px}.scanbar{padding:10px 12px}.ribbon .who{gap:8px}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
@@ -306,15 +321,17 @@ const fail=e=>{console.error(e);toast(e&&e.code==='invalid_argument'?"You don't 
 function addLog(text,store){return W(()=>db.collection('log').add({at:now(),by:ME,text,store:store||null})).catch(()=>{});}
 
 /* ---------- Session / role ---------- */
-const S={tab:'',viewAs:lsGet('viewAs')||'owner',viewStore:lsGet('viewStore')||'',q:'',fstatus:'all',fcat:'all',fline:'all',frange:'all',fgroup:'none',fordered:true,pop:false,checked:new Set(),sel:null,drawer:null,modal:null,cq:'',cline:'all',cfam:'all',cedition:'all',logType:'All',inv:{label:'',role:'employee',store:''},np:{brand:'',line:'',flavor:'',puffs:'',strength:'5%'},npAI:false,npBusy:false,npNote:'',np_err:'',newStore:'',setupName:'',setupStores:'Main store',setupErr:'',joinCode:'',joinErr:'',joinBusy:false,busy:false};
+const S={tab:'',viewAs:lsGet('viewAs')||'owner',viewStore:lsGet('viewStore')||'',viewUid:lsGet('viewUid')||'',picker:false,scan:false,allAct:false,q:'',fstatus:'all',fcat:'all',fline:'all',frange:'all',fgroup:'none',fordered:true,pop:false,checked:new Set(),sel:null,drawer:null,modal:null,cq:'',cline:'all',cfam:'all',cedition:'all',logType:'All',inv:{label:'',role:'employee',store:''},np:{brand:'',line:'',flavor:'',puffs:'',strength:'5%'},npAI:false,npBusy:false,npNote:'',np_err:'',newStore:'',setupName:'',setupStores:'Main store',setupErr:'',joinCode:'',joinErr:'',joinBusy:false,busy:false};
 const member=()=>D.members[ME];
-function role(){if(OWNER)return S.viewAs==='owner'?'owner':S.viewAs;const m=member();return m&&m.active!==false?m.role:null;}
+function role(){if(OWNER){if(S.viewAs==='member'){const m=D.members[S.viewUid];return m?m.role:'owner';}return S.viewAs==='manager'||S.viewAs==='employee'?S.viewAs:'owner';}const m=member();return m&&m.active!==false?m.role:null;}
 function myStores(){
   const all=stores().map(s=>s.id);
-  if(OWNER){if(S.viewAs==='owner')return all;const v=all.includes(S.viewStore)?S.viewStore:all[0];return v?[v]:[];}
+  if(OWNER){if(role()==='owner')return all;if(S.viewAs==='member'){const m=D.members[S.viewUid];return (m.stores||[]).includes('*')?all:(m.stores||[]).filter(x=>all.includes(x));}const v=all.includes(S.viewStore)?S.viewStore:all[0];return v?[v]:[];}
   const m=member();if(!m)return [];return (m.stores||[]).includes('*')?all:(m.stores||[]).filter(x=>all.includes(x));
 }
 const isOwnerView=()=>role()==='owner';
+const who=()=>OWNER&&S.viewAs==='member'&&D.members[S.viewUid]?S.viewUid:ME;
+const storesTxt=a=>(a||[]).includes('*')?'All stores':(a||[]).map(storeName).join(', ');
 
 /* ---------- Derived reports ---------- */
 let REPS=[];
@@ -334,7 +351,8 @@ function render(){if(rq)return;rq=true;const go=()=>{if(!rq)return;rq=false;draw
 function draw(){
   const a=document.activeElement,aid=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
   derive();
-  $('who').innerHTML=ME&&BOOT==='ready'?`<span class="av" style="width:24px;height:24px;font-size:10px">${esc(initials(nm(ME)))}</span><span>${esc(nm(ME))}<span class="mut role-t"> · ${role()?ROLE[role()]:'Guest'}${OWNER&&S.viewAs!=='owner'?' view':''}</span></span>`:'';
+  const signed=ME&&BOOT==='ready'&&D.config;
+  $('who').innerHTML=signed?(OWNER&&S.picker?`<span class="mut">Choose an account</span>`:`<span class="av" style="width:24px;height:24px;font-size:10px">${esc(initials(nm(who())))}</span><span>${esc(nm(who())||ROLE[role()]||'You')}<span class="mut role-t"> · ${role()?ROLE[role()]:'Guest'}</span></span>${OWNER?'<button class="rb-btn" data-act="signout">Sign out</button>':''}`):'';
   $('app').innerHTML=page();
   renderLayer();
   if(aid){const el=$(aid);if(el&&el!==document.activeElement){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se);}catch(e){}}}
@@ -362,16 +380,28 @@ function page(){
     if(!OWNER)return center(`<div class="mark">${ic('scan')}</div><h1 style="font-size:32px">Not set up yet</h1><p>The owner hasn't set up this business yet. Check back soon.</p>`);
     return setupHTML();
   }
+  if(OWNER&&S.picker)return pickerHTML();
   const r=role();
   if(!r)return joinHTML();
-  if(r==='employee')return `<div class="stage"><div class="phone" id="phone">${phoneHTML()}</div></div>${OWNER?ownerViewBar():''}`;
-  return dashHTML();
+  const pv=OWNER&&r!=='owner'?previewBar():'';
+  if(r==='employee')return pv+phoneStage();
+  if(S.scan)return pv+`<div class="scanbar"><button class="btn2" data-act="exitscan">${ic('back')}Back to dashboard</button></div>`+phoneStage();
+  return pv+dashHTML();
 }
-function ownerViewBar(){return `<div style="display:flex;justify-content:center;gap:10px;align-items:center;padding:0 16px 30px;flex-wrap:wrap"><span class="sm mut">Owner preview:</span>${viewAsSelect()}</div>`;}
-function viewAsSelect(){
-  return `<select class="sel" id="viewas" aria-label="View as" style="width:auto;min-height:36px;font-size:13px"><option value="owner" ${S.viewAs==='owner'?'selected':''}>Owner (you)</option>${stores().map(s=>`<option value="manager|${esc(s.id)}" ${S.viewAs==='manager'&&myStores()[0]===s.id?'selected':''}>Manager view · ${esc(s.name)}</option><option value="employee|${esc(s.id)}" ${S.viewAs==='employee'&&myStores()[0]===s.id?'selected':''}>Employee view · ${esc(s.name)}</option>`).join('')}</select>`;
+const phoneStage=()=>`<div class="stage"><div class="phone" id="phone">${phoneHTML()}</div></div>`;
+function previewBar(){
+  const nmx=S.viewAs==='member'?nm(who()):'a sample '+ROLE[role()].toLowerCase();
+  return `<div class="pvbar"><span>Viewing as <b>${esc(nmx)}</b> · ${ROLE[role()]} · ${esc(storesTxt(myStores()))}. Anything you send is saved under your name.</span><button class="rb-btn" data-act="signout">Switch account</button></div>`;
 }
-
+function pickerHTML(){
+  const row=(attr,name,sub,av,on)=>`<button class="pick ${on?'on':''}" ${attr}><span class="av">${esc(av)}</span><span style="flex:1"><b>${esc(name)}</b><span class="xs mut" style="display:block">${esc(sub)}</span></span>${on?'<span class="tag">Current</span>':ic('right')}</button>`;
+  const team=Object.entries(D.members).filter(([id,m])=>id!==ME&&m.active!==false).sort((a,b)=>a[1].role>b[1].role?1:-1);
+  return center(`<div class="form" style="width:min(480px,100%)"><h1 style="font-size:36px">Sign in as</h1><p class="mut" style="margin:0">Open the app exactly the way each person sees it. You stay on your own Claude account, so anything you send is saved under your name.</p>
+  <div class="picklist">${row('data-as="owner"',(nm(ME)||'You')+' (you)','Owner · sees everything',initials(nm(ME)),role()==='owner')}</div>
+  ${team.length?`<div class="plabel2">YOUR TEAM</div><div class="picklist">${team.map(([id,m])=>row(`data-asuid="${esc(id)}"`,nm(id)||'Teammate',ROLE[m.role]+' · '+storesTxt(m.stores),initials(nm(id)),S.viewAs==='member'&&S.viewUid===id)).join('')}</div>`:''}
+  <div class="plabel2">SAMPLE ACCOUNTS</div><div class="picklist">${stores().map(st=>row(`data-asrole="manager|${esc(st.id)}"`,'Manager',st.name,'M',S.viewAs==='manager'&&S.viewStore===st.id)+row(`data-asrole="employee|${esc(st.id)}"`,'Employee',st.name,'E',S.viewAs==='employee'&&S.viewStore===st.id)).join('')}</div>
+  ${team.length?'':'<p class="xs mut" style="margin:0">Real team members show up here after they join with a code.</p>'}</div>`);
+}
 /* ---------- Setup (owner, first run) ---------- */
 function setupHTML(){
   return center(`<div class="form"><div class="mark">${ic('scan')}</div><h1>Set up your business</h1><p class="mut" style="margin:0">You're the owner. Name your business and stores. You'll add managers and employees next with join codes.</p>
@@ -394,7 +424,7 @@ function setStore(id){lsSet('store:'+ME,id);}
 const pback=(act,l)=>`<button class="pback" data-act="${act}">${ic('back')}${l||'Back'}</button>`;
 function pnav(){return `<nav class="pnav">${[['home','Home','home'],['history','Reports','list'],['profile','Profile','user']].map(t=>`<button data-tab="${t[0]}" ${E.tab===t[0]?'aria-current="page"':''}>${ic(t[2])}${t[1]}</button>`).join('')}</nav>`;}
 const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening';};
-const mySubs=()=>D.subs.filter(s=>s.by===ME).sort((a,b)=>b.at-a.at);
+const mySubs=()=>D.subs.filter(s=>s.by===who()).sort((a,b)=>b.at-a.at);
 function prodRows(list,attr){return list.length?list.map(p=>`<button class="prow" data-${attr}="${esc(p.id)}"><span><span class="n" style="display:block">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="d">${esc(pmeta(p))}${p.edition&&p.edition!=='Core'?' · '+esc(p.edition):''}</span></span>${ic('right')}</button>`).join(''):'<div class="d" style="padding:14px 0;color:var(--pm)">No match. Try another word, or add it as a new product.</div>';}
 function searchList(q){q=q.trim().toLowerCase();const words=q.split(/\s+/).filter(Boolean);return PRODUCTS.filter(p=>p.active&&words.every(w=>(p.brand+' '+p.line+' '+p.flavor+' '+p.strength+' '+p.edition+' '+p.family).toLowerCase().includes(w))).slice(0,40);}
 function phoneHTML(){
@@ -402,8 +432,8 @@ function phoneHTML(){
   if(!st)return `<div class="ps"><div class="pt">No store assigned</div><div class="pbanner">Ask your owner to assign you to a store.</div></div>`;
   if(E.screen==='home'&&E.tab==='home'){
     const today=mySubs().filter(s=>isToday(s.at));const ms=myStores();
-    h=`<div class="ps"><div class="ph"><span class="loc">${esc(D.config.name)} · ${ms.length>1?`<select id="e-store" aria-label="Store">${ms.map(s=>`<option value="${esc(s)}" ${s===st?'selected':''}>${esc(storeName(s))}</option>`).join('')}</select>`:esc(storeName(st))}</span><span class="av" style="background:#1C1C1F;color:#F4F4F5">${esc(initials(nm(ME)))}</span></div>
-    <div class="pt">${greet()},<br>${esc((nm(ME)||'there').split(' ')[0])}</div>
+    h=`<div class="ps"><div class="ph"><span class="loc">${esc(D.config.name)} · ${ms.length>1?`<select id="e-store" aria-label="Store">${ms.map(s=>`<option value="${esc(s)}" ${s===st?'selected':''}>${esc(storeName(s))}</option>`).join('')}</select>`:esc(storeName(st))}</span><span class="av" style="background:#1C1C1F;color:#F4F4F5">${esc(initials(nm(who())))}</span></div>
+    <div class="pt">${greet()},<br>${esc((nm(who())||'there').split(' ')[0])}</div>
     <button class="scanbtn" data-act="cam">${ic('scan')}<b>Scan a product</b><span style="font-size:14px;color:#55555C">Running low or sold out</span></button>
     <div style="display:flex;gap:8px"><button class="pbtn2" style="flex:1" data-act="lib">${ic('image')} Choose photo</button><button class="pbtn2" style="flex:1" data-act="find">${ic('search')} Search instead</button></div>
     ${!AI_IMG?'<div class="pbanner">AI photo scanning isn\'t available in this view, so photos go straight to search.</div>':''}
@@ -413,9 +443,9 @@ function phoneHTML(){
     h=`<div class="ps"><div class="pt">My reports</div>${all.length?g.map(([t,l])=>l.length?`<div><div class="plabel">${t}</div><div class="plist">${l.slice(0,60).map(s=>{const p=P(s.pid),r=D.reports[s.rid];const closed=!r||r.cycle!==s.cycle||!(r.state==='open'||r.state==='ordered');return `<button class="prow" data-hist="${esc(s.id)}"><span><span class="n" style="display:block">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="d">${esc(storeName(s.store))} · ${when(s.at)}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${pill(s.status)}<span class="d">${closed?'Closed':r.state==='ordered'?'Ordered':''}</span></span></button>`;}).join('')}</div></div>`:'').join(''):'<div class="pbanner">Reports you send show up here.</div>'}</div>${pnav()}`;
   } else if(E.screen==='home'&&E.tab==='profile'){
     const mg=Object.entries(D.members).filter(([id,m])=>m.role==='manager'&&m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(st))).map(([id])=>nm(id));
-    h=`<div class="ps"><div style="display:flex;align-items:center;gap:14px"><span class="av" style="width:56px;height:56px;border-radius:28px;font-size:18px;background:#1C1C1F;color:#F4F4F5">${esc(initials(nm(ME)))}</span><div><div style="font-size:22px;font-weight:600">${esc(nm(ME))}</div><div style="color:var(--pm);font-size:14px">${OWNER?'Owner, previewing the employee app':'Employee · '+esc(D.config.name)}</div></div></div>
+    h=`<div class="ps"><div style="display:flex;align-items:center;gap:14px"><span class="av" style="width:56px;height:56px;border-radius:28px;font-size:18px;background:#1C1C1F;color:#F4F4F5">${esc(initials(nm(who())))}</span><div><div style="font-size:22px;font-weight:600">${esc(nm(who()))}</div><div style="color:var(--pm);font-size:14px">${ROLE[role()]} · ${esc(D.config.name)}</div></div></div>
     <div class="pcard"><div class="plist"><div class="prow"><span class="d" style="margin:0">Stores</span><span>${esc(myStores().map(storeName).join(', '))}</span></div><div class="prow"><span class="d" style="margin:0">Manager</span><span>${esc(mg.length?mg.join(', '):'Owner')}</span></div><div class="prow"><span class="d" style="margin:0">Reports this week</span><span>${mySubs().filter(s=>s.at>now()-7*DAY).length}</span></div></div></div>
-    <div class="pbanner">You can scan and report products, add new ones with AI, and fix your own reports from today. Your manager handles ordering, exports and the team.</div></div>${pnav()}`;
+    ${role()==='employee'?'<div class="pbanner">You can scan and report products, add new ones with AI, and fix your own reports from today. Your manager handles ordering, exports and the team.</div>':''}</div>${pnav()}`;
   } else if(E.screen==='ai'){
     h=`<div class="cam"><div class="vf">${E.url?`<img src="${E.url}" alt="Your photo">`:''}<i class="br a"></i><i class="br b"></i><i class="br c"></i><i class="br d"></i>
     <div style="position:absolute;inset:0;background:rgba(0,0,0,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:4;padding:24px;text-align:center"><b style="font-size:20px" class="pulse">Identifying…</b><span style="font-size:14px;color:#C9C9CE;max-width:30ch">The AI is reading the package and matching it to your catalog. This can take up to a minute.</span><button class="pbtn2" style="width:auto;padding:0 22px" data-act="stopai">Cancel</button></div></div></div>`;
@@ -583,8 +613,8 @@ async function moveReport(rid,newPid){
 }
 
 /* ---------- Dashboard ---------- */
-const NAV={manager:[['today','Today','home'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users'],['activity','Activity','pulse']],
-  owner:[['overview','Overview','grid'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users'],['stores','Stores','store'],['activity','Activity','pulse'],['ai','AI accuracy','spark'],['settings','Settings','gear']]};
+const NAV={manager:[['today','Home','home'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users']],
+  owner:[['overview','Home','home'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users'],['settings','Settings','gear']]};
 const multi=()=>myStores().length>1;
 function shownReps(){
   const q=S.q.trim().toLowerCase(),ids=S.fstore&&S.fstore!=='all'&&myStores().includes(S.fstore)?[S.fstore]:myStores();
@@ -595,27 +625,27 @@ function dashHTML(){
   const nav=NAV[role()];if(!nav.find(t=>t[0]===S.tab))S.tab=nav[0][0];
   const cnt={reports:liveIn(myStores()).filter(r=>r.state==='open').length||'',catalog:PRODUCTS.filter(p=>p.review&&p.active).length||''};
   return `<div class="app"><aside class="side"><div class="biz"><span class="mark">${ic('scan')}</span><span><b>${esc(D.config.name)}</b><span class="xs mut">${isOwnerView()?'Owner':'Manager · '+esc(myStores().map(storeName).join(', '))}</span></span></div>
+  <button class="btn sidescan" data-act="dscan">${ic('scan')}Scan a product</button>
   ${multi()?`<div class="locsel"><select class="sel" id="fstore" aria-label="Store" style="min-height:36px;font-size:13px"><option value="all">All stores</option>${myStores().map(s=>`<option value="${esc(s)}" ${S.fstore===s?'selected':''}>${esc(storeName(s))}</option>`).join('')}</select></div>`:''}
   <nav class="nav">${nav.map(t=>`<button data-mtab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}>${ic(t[2])}${t[1]}${cnt[t[0]]?`<span class="cnt">${cnt[t[0]]}</span>`:''}</button>`).join('')}</nav>
-  <div class="foot">${OWNER?`<div style="width:100%;display:flex;flex-direction:column;gap:6px"><span class="xs mut">Preview as</span>${viewAsSelect()}</div>`:`<span class="av">${esc(initials(nm(ME)))}</span><span style="flex:1;font-size:13px"><b style="font-weight:500">${esc(nm(ME))}</b><br><span class="mut">${ROLE[role()]}</span></span>`}</div></aside>
-  <main class="main">${({overview:overviewHTML,today:overviewHTML,reports:reportsHTML,catalog:catalogHTML,team:teamHTML,stores:storesHTML,activity:activityHTML,ai:aiHTML,settings:settingsHTML}[S.tab])()}</main></div>`;
+  <div class="foot"><span class="av">${esc(initials(nm(who())))}</span><span style="flex:1;font-size:13px"><b style="font-weight:500">${esc(nm(who())||ROLE[role()])}</b><br><span class="mut">${ROLE[role()]}</span></span>${OWNER?'<button class="lnk xs" data-act="signout">Sign out</button>':''}</div></aside>
+  <main class="main">${({overview:homeHTML,today:homeHTML,reports:reportsHTML,catalog:catalogHTML,team:teamHTML,settings:settingsHTML}[S.tab])()}</main></div>`;
 }
 function scopeIds(){return S.fstore&&S.fstore!=='all'&&myStores().includes(S.fstore)?[S.fstore]:myStores();}
-function overviewHTML(){
+function actList(){const ids=myStores();return D.log.concat(D.subs.map(x=>({at:x.at,by:x.by,store:x.store,text:`reported ${pn(P(x.pid))} ${P(x.pid).flavor} as ${ST[x.status]?ST[x.status].label.toLowerCase():'?'}`}))).filter(l=>isOwnerView()||ids.includes(l.store)||l.by===who()).sort((a,b)=>b.at-a.at);}
+const actRow=l=>`<div class="li" style="align-items:flex-start"><span style="display:flex;gap:10px;align-items:flex-start"><span class="av" style="width:26px;height:26px;font-size:10px;flex:none">${esc(initials(nm(l.by)))}</span><span><b style="font-weight:500">${esc(nm(l.by))}</b> <span class="mut">${esc(l.text)}</span>${l.store&&stores().length>1?` <span class="xs mut3">· ${esc(storeName(l.store))}</span>`:''}</span></span><span class="xs mut" style="white-space:nowrap">${when(l.at)}</span></div>`;
+function homeHTML(){
   const ids=scopeIds(),L=liveIn(ids),c=s=>L.filter(r=>r.status===s).length,today=D.subs.filter(s=>ids.includes(s.store)&&isToday(s.at));
-  const urgent=L.filter(r=>r.status==='store').sort((a,b)=>(a.state==='ordered')-(b.state==='ordered')||b.last-a.last);
-  const stale=L.filter(r=>r.state==='open'&&r.first<startOfDay(now())).length,rv=PRODUCTS.filter(p=>p.review&&p.active).length;
-  const people=[...new Set(today.map(s=>s.by))].map(id=>({id,c:today.filter(s=>s.by===id).length})).sort((a,b)=>b.c-a.c),mx=Math.max(1,...people.map(p=>p.c));
-  const storeCard=sid=>{const Sx=L.filter(r=>r.store===sid),mg=Object.entries(D.members).filter(([id,m])=>m.role==='manager'&&m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(sid))).map(([id])=>nm(id));return `<button class="card cardpad" data-gostore="${esc(sid)}" style="text-align:left"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 style="font-size:17px">${esc(storeName(sid))}</h3><span class="xs ${mg.length?'mut':'danger'}">${mg.length?esc(mg.join(', ')):'No manager'}</span></div><div class="mini"><div><span class="xs mut">Open</span><b>${Sx.length}</b></div><div><span class="xs mut">Out</span><b style="color:var(--store)">${Sx.filter(r=>r.status==='store').length}</b></div><div><span class="xs mut">Empty</span><b>${Sx.filter(r=>r.status==='display').length}</b></div><div><span class="xs mut">Low</span><b>${Sx.filter(r=>r.status==='low').length}</b></div></div><span class="xs mut">${(n=>n+' report'+(n===1?'':'s'))(today.filter(s=>s.store===sid).length)} today · ${Sx.filter(r=>r.state==='ordered').length} on order</span></button>`;};
-  const empty=!D.subs.length;
-  return phead(isOwnerView()?'Overview':'Today',esc(D.config.name)+' · '+esc(ids.map(storeName).join(', ')),`<button class="btn" data-mtab="reports">View reports</button>`)+
-  (empty?`<div class="card cardpad" style="margin-bottom:18px"><h3 style="font-size:16px">No reports yet</h3><p class="mut sm" style="margin:6px 0 12px">Reports appear here the moment an employee scans a product. ${OWNER?'Try it yourself: switch "Preview as" to an employee view, then scan a vape box.':''}</p>${isOwnerView()&&Object.keys(D.members).length===0?'<button class="btn2" data-mtab="team">Add your team</button>':''}</div>`:'')+
+  const need=L.filter(r=>r.status!=='low').sort((a,b)=>(a.state==='ordered')-(b.state==='ordered')||ST[b.status].rank-ST[a.status].rank||b.last-a.last);
+  const rv=PRODUCTS.filter(p=>p.review&&p.active).length,acts=actList();
+  const storeCard=sid=>{const Sx=L.filter(r=>r.store===sid);return `<button class="card cardpad" data-gostore="${esc(sid)}" style="text-align:left"><h3 style="font-size:17px">${esc(storeName(sid))}</h3><div class="mini"><div><span class="xs mut">Out</span><b style="color:var(--store)">${Sx.filter(r=>r.status==='store').length}</b></div><div><span class="xs mut">Empty</span><b>${Sx.filter(r=>r.status==='display').length}</b></div><div><span class="xs mut">Low</span><b>${Sx.filter(r=>r.status==='low').length}</b></div><div><span class="xs mut">On order</span><b>${Sx.filter(r=>r.state==='ordered').length}</b></div></div></button>`;};
+  return phead(`${greet()}, ${esc((nm(who())||'there').split(' ')[0])}`,esc(D.config.name)+' · '+esc(ids.map(storeName).join(', ')),`<button class="btn hscan" data-act="dscan">${ic('scan')}Scan a product</button>`)+
+  (rv?`<button class="card cardpad notice" data-mtab="catalog"><span><b style="font-weight:500">${rv} new product${rv===1?'':'s'} from staff</b><span class="sm mut" style="display:block">Added with AI scans. Approve or reject them in Catalog.</span></span>${ic('right')}</button>`:'')+
   `<div class="stats"><div><span class="sm mut">Store is out</span><b style="color:var(--store)">${c('store')}</b></div><div><span class="sm mut">Shelf empty</span><b>${c('display')}</b></div><div><span class="sm mut">Running low</span><b>${c('low')}</b></div><div><span class="sm mut">Reports today</span><b>${today.length}</b></div></div>
   ${isOwnerView()&&ids.length>1?`<div class="grid2" style="margin-bottom:16px">${ids.map(storeCard).join('')}</div>`:''}
-  <div class="grid2"><div class="card cardpad"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h3 style="font-size:16px">Out of stock now</h3><span class="xs mut">${urgent.length}</span></div>
-  <div class="list">${urgent.length?urgent.slice(0,8).map(r=>`<button class="li" data-openrep="${esc(r.rid)}"><span><span style="display:block;font-weight:500">${esc(pn(P(r.pid)))} · ${esc(P(r.pid).flavor)}</span><span class="xs mut">${ids.length>1?esc(storeName(r.store))+' · ':''}${r.subs.length} report${r.subs.length===1?'':'s'} · ${when(r.last)}</span></span><span style="display:flex;align-items:center;gap:8px">${r.state==='ordered'?'<span class="tag">Ordered</span>':''}${ic('right')}</span></button>`).join(''):'<div class="li mut">Nothing is fully out.</div>'}</div>
-  ${stale||rv?`<div class="sm mut" style="margin-top:12px;display:flex;flex-direction:column;gap:4px">${stale?`<span>${stale} report${stale===1?' has':'s have'} been open since before today without an order.</span>`:''}${rv?`<span>${rv} new product${rv===1?'':'s'} from staff to approve in <button class="lnk" data-mtab="catalog">Catalog</button>.</span>`:''}</div>`:''}</div>
-  <div class="card cardpad"><h3 style="font-size:16px;margin-bottom:14px">Team today</h3><div style="display:flex;flex-direction:column;gap:12px">${people.map(p=>`<div class="hb"><span>${esc(nm(p.id))}</span><span class="bar"><i style="width:${100*p.c/mx}%"></i></span><span style="text-align:right">${p.c}</span></div>`).join('')||'<span class="mut sm">No reports yet today.</span>'}</div></div></div>`;
+  <div class="grid2"><div class="card cardpad"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h3 style="font-size:16px">Needs attention</h3><button class="lnk sm" data-mtab="reports">All reports</button></div>
+  <div class="list">${need.length?need.slice(0,8).map(r=>`<button class="li" data-openrep="${esc(r.rid)}"><span><span style="display:block;font-weight:500">${esc(pn(P(r.pid)))} · ${esc(P(r.pid).flavor)}</span><span class="xs mut">${ids.length>1?esc(storeName(r.store))+' · ':''}${when(r.last)}</span></span><span style="display:flex;align-items:center;gap:8px">${r.state==='ordered'?'<span class="tag">Ordered</span>':pill(r.status)}</span></button>`).join(''):`<div class="li mut" style="display:block">${D.subs.length?'Nothing is out or empty right now.':'No reports yet. Tap <b style="font-weight:500;color:var(--ink)">Scan a product</b> and photograph a vape box to try the AI.'}</div>`}</div></div>
+  <div class="card cardpad"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h3 style="font-size:16px">Recent activity</h3>${acts.length>6?`<button class="lnk sm" data-act="allact">${S.allAct?'Show less':'Show all'}</button>`:''}</div><div class="list">${acts.slice(0,S.allAct?100:6).map(actRow).join('')||'<div class="li mut">Nothing yet.</div>'}</div></div></div>`;
 }
 function reportsHTML(){
   const ids=scopeIds(),L=liveIn(ids),rows=shownReps(),cnt=s=>L.filter(r=>r.status===s).length;
@@ -728,30 +758,18 @@ function addPersonDrawer(){
   <button class="btn" style="min-height:44px" data-act="makecode" ${S.busy?'disabled':''}>Create join code</button></div>
   <div class="sect"><h3>CODES</h3><div class="list">${codes.map(([c,v])=>{const st=state(v);return `<div class="li"><span><span class="mono" style="font-size:14px">${fmtCode(c)}</span>${v.label?` <span class="sm mut">· ${esc(v.label)}</span>`:''}<span class="xs mut" style="display:block">${ROLE[v.role]} · ${esc((v.stores||[]).includes('*')?'All stores':(v.stores||[]).map(storeName).join(', '))} · ${st==='waiting'?'expires '+new Date(v.expiresAt).toLocaleDateString():st==='used'?'used by '+esc(nm(v.usedBy)):st}</span></span>${st==='waiting'?`<button class="lnk xs danger" data-revoke="${esc(c)}">Revoke</button>`:''}</div>`;}).join('')||'<div class="li mut sm">No codes yet</div>'}</div></div></div>`;
 }
-function storesHTML(){
-  return phead('Stores','Each store has its own reports and staff. The catalog is shared.')+
-  `<div class="card" style="overflow:hidden;margin-bottom:16px"><div class="tr s-cols th"><span>Store</span><span>Manager</span><span class="x">Staff</span><span class="x">Open</span><span class="x">Out</span></div>
-  ${stores().map(s=>{const R=liveIn([s.id]),inS=([id,m])=>m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(s.id));const mg=Object.entries(D.members).filter(x=>x[1].role==='manager'&&inS(x)).map(([id])=>nm(id));return `<div class="tr s-cols"><span><input class="in" style="min-height:34px;font-weight:500" data-rename="${esc(s.id)}" value="${esc(s.name)}" aria-label="Store name"></span><span class="sm ${mg.length?'':'danger'}">${esc(mg.join(', ')||'No manager')}</span><span class="x">${Object.entries(D.members).filter(x=>x[1].role==='employee'&&inS(x)).length}</span><span class="x">${R.length}</span><span class="x" style="color:var(--store)">${R.filter(r=>r.status==='store').length}</span></div>`;}).join('')}</div>
-  <div style="display:flex;gap:8px;max-width:440px"><input class="in" id="newstore" value="${esc(S.newStore)}" placeholder="New store name" aria-label="New store name" maxlength="40"><button class="btn" data-act="addstore">Add store</button></div><p class="xs mut">To make someone a store's manager, set their role and store in Team.</p>`;
-}
-function activityHTML(){
-  const ids=myStores(),list=D.log.concat(D.subs.map(s=>({at:s.at,by:s.by,store:s.store,text:`reported ${pn(P(s.pid))} ${P(s.pid).flavor} as ${ST[s.status]?ST[s.status].label.toLowerCase():'?'}`}))).filter(l=>isOwnerView()||ids.includes(l.store)||l.by===ME).sort((a,b)=>b.at-a.at);
-  return phead('Activity','Every report, edit, export and team change.')+`<div class="card cardpad" style="padding-top:4px;padding-bottom:4px"><div class="list">${list.slice(0,150).map(l=>`<div class="li" style="align-items:flex-start"><span style="display:flex;gap:10px;align-items:flex-start"><span class="av" style="width:26px;height:26px;font-size:10px">${esc(initials(nm(l.by)))}</span><span><b style="font-weight:500">${esc(nm(l.by))}</b> <span class="mut">${esc(l.text)}</span>${l.store&&stores().length>1?` <span class="xs mut3">· ${esc(storeName(l.store))}</span>`:''}</span></span><span class="xs mut" style="white-space:nowrap">${when(l.at)}</span></div>`).join('')||'<div class="li mut">Nothing yet.</div>'}</div></div>`;
-}
-function aiHTML(){
-  const ai=D.subs.filter(s=>s.ai),n=ai.length,pc=k=>n?Math.round(100*ai.filter(s=>s.ai.outcome===k).length/n):0;
-  const cols={top1:'var(--ink)',topk:'var(--ink3)',corrected:'var(--low)',manual:'var(--line)'},lab={top1:'First guess right',topk:'From AI suggestions',corrected:'Corrected',manual:'Picked manually'};
-  const byL=[...LINES.map(l=>({id:l.id,t:l.brand+' '+l.line})),{id:'staff',t:'Added by staff'}].map(l=>{const x=ai.filter(s=>P(s.pid).lineId===l.id);return {t:l.t,n:x.length,parts:Object.keys(cols).map(k=>({k,v:x.filter(s=>s.ai.outcome===k).length}))};}).filter(x=>x.n);
-  const corr=ai.filter(s=>s.ai.outcome==='corrected'&&s.ai.suggested).slice(0,12);
-  return phead('AI accuracy','What the AI suggested from each photo versus what your team confirmed.')+
-  (n?`<div class="stats"><div><span class="sm mut">AI scans</span><b>${n}</b></div><div><span class="sm mut">First guess right</span><b>${pc('top1')}%</b></div><div><span class="sm mut">From suggestions</span><b>${pc('topk')}%</b></div><div><span class="sm mut">Corrected</span><b>${pc('corrected')}%</b></div></div>
-  <div class="grid2"><div class="card cardpad" style="display:flex;flex-direction:column;gap:14px"><h3 style="font-size:16px">By product line</h3><div class="legend">${Object.keys(cols).map(k=>`<span><i style="background:${cols[k]}"></i>${lab[k]}</span>`).join('')}</div>${byL.map(x=>`<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>${esc(x.t)}</span><span class="xs mut">${x.n} scans</span></div><div class="stack" role="img" aria-label="${esc(x.t)}">${x.parts.filter(p=>p.v).map(p=>`<i style="width:${100*p.v/x.n}%;background:${cols[p.k]}"></i>`).join('')}</div></div>`).join('')}</div>
-  <div class="card cardpad"><h3 style="font-size:16px">Recent corrections</h3><div class="list" style="margin-top:6px">${corr.map(s=>`<div class="li" style="align-items:flex-start"><span class="sm"><span class="mut">AI said</span> ${esc(P(s.ai.suggested).flavor)} <span class="mut">→</span> <b style="font-weight:500">${esc(P(s.pid).flavor)}</b><span class="xs mut" style="display:block">${esc(pn(P(s.pid)))} · ${esc(nm(s.by))} · ${when(s.at)}</span></span></div>`).join('')||'<div class="li mut">None yet.</div>'}</div></div></div>`:`<div class="card cardpad"><p class="mut" style="margin:0">No AI scans yet. Accuracy shows up after staff scan products with photos.</p></div>`);
-}
 function settingsHTML(){
-  return phead('Settings','Business details.',`<button class="btn" data-act="savesettings">Save</button>`)+`<div class="card" style="max-width:760px"><div class="setrow"><label class="fld" style="flex:1 1 260px;color:var(--ink);font-size:14px;font-weight:500">Business name<input class="in" id="set-name" value="${esc(D.config.name)}" maxlength="60"></label></div>
-  <div class="setrow"><span><b style="font-weight:500">AI scanning</b><span class="sm mut" style="display:block">Each scan runs on the signed-in person's own Claude account.</span></span><span class="tag">${sample&&AI_IMG?'Available':'Not available in this view'}</span></div>
-  <div class="setrow"><span><b style="font-weight:500">Catalog</b><span class="sm mut" style="display:block">RAZ LTX 25K, FEEN 50K and Beri Crush 50K · ${CAT.length} built-in items</span></span><span class="tag">${PRODUCTS.length-CAT.length} added by staff</span></div></div>`;
+  const ai=D.subs.filter(x=>x.ai),n=ai.length,pc=k=>n?Math.round(100*ai.filter(x=>x.ai.outcome===k).length/n):0;
+  const corr=ai.filter(x=>x.ai.outcome==='corrected'&&x.ai.suggested).slice(0,5);
+  return phead('Settings','Your business, stores and how the AI is doing.')+
+  `<div class="sect2"><h3>BUSINESS</h3><div class="card"><div class="setrow"><label class="fld" style="flex:1 1 260px;color:var(--ink);font-size:14px;font-weight:500">Business name<input class="in" id="set-name" value="${esc(D.config.name)}" maxlength="60"></label><button class="btn2" data-act="savesettings">Save</button></div>
+  <div class="setrow"><span><b style="font-weight:500">Catalog</b><span class="sm mut" style="display:block">RAZ LTX 25K, FEEN 50K, Beri Crush 50K · ${CAT.length} built-in items</span></span><span class="tag">${PRODUCTS.length-CAT.length} added by staff</span></div></div></div>
+  <div class="sect2"><h3>STORES</h3><div class="card" style="overflow:hidden"><div class="tr s-cols th"><span>Store</span><span>Manager</span><span class="x">Staff</span><span class="x">Open</span><span class="x">Out</span></div>
+  ${stores().map(st=>{const Rx=liveIn([st.id]),inS=([id,m])=>m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(st.id));const mg=Object.entries(D.members).filter(x=>x[1].role==='manager'&&inS(x)).map(([id])=>nm(id));return `<div class="tr s-cols"><span><input class="in" style="min-height:34px;font-weight:500" data-rename="${esc(st.id)}" value="${esc(st.name)}" aria-label="Store name"></span><span class="sm ${mg.length?'':'mut'}">${esc(mg.join(', ')||'No manager yet')}</span><span class="x">${Object.entries(D.members).filter(x=>x[1].role==='employee'&&inS(x)).length}</span><span class="x">${Rx.length}</span><span class="x" style="color:var(--store)">${Rx.filter(r=>r.status==='store').length}</span></div>`;}).join('')}</div>
+  <div style="display:flex;gap:8px;max-width:440px;margin-top:10px"><input class="in" id="newstore" value="${esc(S.newStore)}" placeholder="New store name" aria-label="New store name" maxlength="40"><button class="btn2" data-act="addstore">Add store</button></div></div>
+  <div class="sect2"><h3>AI ACCURACY</h3>${n?`<div class="stats"><div><span class="sm mut">AI scans</span><b>${n}</b></div><div><span class="sm mut">First guess right</span><b>${pc('top1')}%</b></div><div><span class="sm mut">Picked from suggestions</span><b>${pc('topk')}%</b></div><div><span class="sm mut">Corrected</span><b>${pc('corrected')}%</b></div></div>
+  ${corr.length?`<div class="card cardpad"><h3 style="font-size:15px">Recent corrections</h3><div class="list" style="margin-top:6px">${corr.map(x=>`<div class="li"><span class="sm"><span class="mut">AI said</span> ${esc(P(x.ai.suggested).flavor)} <span class="mut">→</span> <b style="font-weight:500">${esc(P(x.pid).flavor)}</b><span class="xs mut" style="display:block">${esc(pn(P(x.pid)))} · ${esc(nm(x.by))} · ${when(x.at)}</span></span></div>`).join('')}</div></div>`:''}`:`<div class="card cardpad"><p class="mut" style="margin:0">No AI scans yet. Accuracy shows up here once people scan products.</p></div>`}
+  <p class="xs mut">Each scan runs on the signed-in person's own Claude account. ${sample&&AI_IMG?'':'Photo AI is not available in this view.'}</p></div>`;
 }
 function renderLayer(){
   let h='';
@@ -764,6 +782,8 @@ function renderLayer(){
 }
 
 /* ---------- Events ---------- */
+function resetE(){if(E.ctl){E.ctl.abort();E.ctl=null;}Object.assign(E,{screen:'home',tab:'home',ai:null,aiErr:'',sel:null,chosen:null,status:null,note:'',q:'',busy:false});}
+function setView(v,st,uid){S.viewAs=v;S.viewStore=st;S.viewUid=uid;lsSet('viewAs',v);lsSet('viewStore',st);lsSet('viewUid',uid);S.picker=false;S.scan=false;S.tab='';S.drawer=null;S.modal=null;S.fstore='all';resetE();window.scrollTo(0,0);render();}
 let filePurpose='scan';
 function pickFile(capture,purpose){filePurpose=purpose;const f=$('file');if(capture)f.setAttribute('capture','environment');else f.removeAttribute('capture');f.value='';f.click();}
 $('file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(filePurpose==='np')aiFill(f);else runAI(f);});
@@ -787,6 +807,14 @@ document.addEventListener('click',async e=>{
       else{await W(()=>db.doc('members/'+ME).set({role:v.role,stores:v.stores,joinedAt:now(),code,active:true}));await W(()=>db.doc('codes/'+code).update({usedBy:ME,usedAt:now()}));addLog(`joined as ${v.role} with code ${fmtCode(code)}`,(v.stores||[])[0]&&v.stores[0]!=='*'?v.stores[0]:null);S.joinCode='';}
     }catch(err){fail(err);}
     S.joinBusy=false;return render();}
+  /* account + scan */
+  if(a==='signout'){S.picker=true;S.scan=false;S.drawer=null;S.modal=null;S.pop=false;resetE();window.scrollTo(0,0);return render();}
+  if(d.as)return setView('owner','','');
+  if(d.asuid)return setView('member','',d.asuid);
+  if(d.asrole){const[r_,st]=d.asrole.split('|');return setView(r_,st,'');}
+  if(a==='dscan'){S.scan=true;S.drawer=null;S.modal=null;resetE();render();return pickFile(true,'scan');}
+  if(a==='exitscan'){S.scan=false;resetE();window.scrollTo(0,0);return render();}
+  if(a==='allact'){S.allAct=!S.allAct;return render();}
   /* phone */
   if(b.closest('#phone')){
     if(a==='closesheet'&&(b.tagName==='BUTTON'||e.target===b)){E.sel=null;return render();}
@@ -853,7 +881,6 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(t.id==='q'){S.q=t.value;render();}else if(t.id==='cq'){S.cq=t.value;render();}
   else if(t.dataset.snp)S.np[t.dataset.snp]=t.value;else if(t.id==='inv-label')S.inv.label=t.value;else if(t.id==='newstore')S.newStore=t.value;});
 document.addEventListener('change',async e=>{const t=e.target;
-  if(t.id==='viewas'){const[v,s]=t.value.split('|');S.viewAs=v;if(s)S.viewStore=s;lsSet('viewAs',v);lsSet('viewStore',S.viewStore);S.tab='';S.drawer=null;S.modal=null;E.screen='home';E.tab='home';window.scrollTo(0,0);return render();}
   if(t.id==='e-store'){setStore(t.value);return render();}
   if(t.id==='fstore'){S.fstore=t.value;return render();}
   if(t.id==='fline'){S.fline=t.value;return render();}if(t.id==='frange'){S.frange=t.value;return render();}if(t.id==='fgroup'){S.fgroup=t.value;return render();}
