@@ -4,172 +4,224 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stock App Demo</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
 <style>
-/* VOICE: a shipped retail tool — calm, fast, obvious.
-   IDEA: three sign-ins (employee phone, manager store dashboard, owner console) over one live dataset.
-   PICTURE: the working app itself, at the top.
-   COLOUR and TYPE: white and graphite, one blue for actions; amber / blue / red status tags. Space Grotesk + Inter.
-   LAYOUT: profile picker, then the phone (centred) or the dashboard (tabs, full width). */
-:root{color-scheme:light dark;--bg:light-dark(#F5F5F2,#111316);--card:light-dark(#FFFFFF,#1B1E23);--ink:light-dark(#15171A,#EDEEF0);--mut:light-dark(#5B6068,#A6ABB3);--line:light-dark(#E3E3DE,#2C3036);--line2:light-dark(#CFCFC8,#3A3F46);--blue:#1D4ED8;--bluebg:light-dark(#EEF3FF,#1A2547);--bluefg:light-dark(#1D4ED8,#9DB6FF);--hover:light-dark(#F8F8F6,#22262C);--soft:light-dark(#F1F1EE,#23272D)}
+/* VOICE: a premium retail tool — quiet, exact, fast.
+   IDEA: monochrome everywhere; colour is reserved for one thing, stock status.
+   PICTURE: the working product: a camera-first dark phone app and a calm back office.
+   COLOUR and TYPE: ink and paper, white on near-black for the phone; amber / blue / red only for status. Geist + Geist Mono.
+   LAYOUT: welcome → phone (centred) or dashboard (sidebar + one focused page, details in slide-overs). */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F6F4,#0E0E10);--panel:light-dark(#FFFFFF,#161618);--ink:light-dark(#111113,#F2F2F3);--ink2:light-dark(#5E6068,#A2A3AB);--ink3:light-dark(#8B8D94,#74757D);
+--line:light-dark(#E8E8E4,#26262A);--soft:light-dark(#F1F1EE,#1D1D20);--hover:light-dark(#FAFAF8,#1B1B1E);--btn:light-dark(#111113,#F2F2F3);--btnfg:light-dark(#FFFFFF,#111113);
+--low:#E09A0B;--display:#3B82F6;--store:#EF4444;--ok:#16A34A;--radius:14px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.disp{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid #60A5FA;outline-offset:2px}
-.top{padding:18px max(4vw,16px) 0;max-width:1440px;margin:0 auto}
-.top h1{font-size:clamp(24px,4vw,34px);text-wrap:balance}
-.note{font-size:13px;color:var(--mut);margin-top:4px}
-.seg{display:inline-flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
-.seg button{min-height:44px;padding:0 16px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:15px;color:var(--mut)}
-.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
-.wrap{max-width:1440px;margin:0 auto;padding:16px max(4vw,16px) 48px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;letter-spacing:.02em}
+.mut{color:var(--ink2)}.mut3{color:var(--ink3)}.sm{font-size:13px}.xs{font-size:12px}.b{font-weight:600}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--btn);color:var(--btnfg);font-weight:500;font-size:14px;white-space:nowrap}
+.btn:disabled{opacity:.35;cursor:default}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:500;font-size:14px;white-space:nowrap}
+.btn2:hover{background:var(--hover)}
+.lnk{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;min-height:32px}
+.danger{color:var(--store)}
+.in,.sel{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--panel);font-size:14px;width:100%}
+.in:focus,.sel:focus{outline:none;border-color:var(--ink)}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)}
+.fld .in,.fld .sel{color:var(--ink);font-size:15px;min-height:44px}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;white-space:nowrap}
+.st i{width:8px;height:8px;border-radius:4px;display:inline-block;flex:none}
+.st-low i{background:var(--low)}.st-display i{background:var(--display)}.st-store i{background:var(--store)}
+.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.tag.dark{background:var(--btn);color:var(--btnfg);border-color:transparent}
+.av{width:32px;height:32px;border-radius:16px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+/* top ribbon */
+.ribbon{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px max(3vw,14px);font-size:12px;color:var(--ink2);border-bottom:1px solid var(--line);background:var(--panel)}
+.ribbon .who{display:flex;align-items:center;gap:10px;color:var(--ink)}
+/* welcome */
+.welcome{min-height:calc(100vh - 41px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 16px;text-align:center;gap:28px}
+.mark{width:44px;height:44px;border-radius:12px;background:var(--btn);color:var(--btnfg);display:flex;align-items:center;justify-content:center}
+.welcome h1{font-size:clamp(32px,5vw,52px);max-width:16ch}
+.welcome p{margin:0;font-size:17px;color:var(--ink2);max-width:46ch}
+.cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.cta .btn,.cta .btn2{min-height:48px;padding:0 22px;font-size:15px}
+.demo-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.demo-row button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;background:var(--panel);font-size:14px;min-height:44px}
+.demo-row button:hover{background:var(--hover)}
+.form{width:min(440px,100%);text-align:left;display:flex;flex-direction:column;gap:14px}
+.form h1{font-size:30px}
+.note{font-size:13px;color:var(--ink2);background:var(--soft);border-radius:10px;padding:10px 12px}
+.err{font-size:13px;color:var(--store)}
 /* phone */
-.phone{max-width:400px;margin:0 auto;height:min(840px,calc(100vh - 150px));min-height:640px;background:var(--bg);border:1px solid var(--line);border-radius:32px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px -20px rgba(0,0,0,.25);position:relative}
-@media(max-width:600px){.phone{border-radius:20px;height:calc(100vh - 140px)}}
-.scr{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:18px;overflow-y:auto}
-.dark{background:#0E0F11;color:#fff}
-.nav{display:flex;border-top:1px solid var(--line);background:var(--card);flex:none}
-.nav button{flex:1;min-height:58px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.nav button[aria-current=page]{color:var(--bluefg)}
-.btn{min-height:52px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-size:16px;font-weight:600;padding:0 16px}
-.btn:disabled{background:#9AA3B2;cursor:default}
-.ghost{min-height:48px;border:1px solid var(--line2);border-radius:14px;background:var(--card);font-size:15px;font-weight:500;padding:0 16px}
-.sm{min-height:40px;border-radius:10px;font-size:14px;padding:0 12px}
-.link{align-self:flex-start;min-height:44px;border:0;background:none;padding:0;color:var(--bluefg);font-size:15px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.pick{width:100%;text-align:left;background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.pick.on{border:2px solid var(--blue);background:var(--bluebg)}
-.t{font-weight:600}.s{font-size:13px;color:var(--mut);margin-top:2px}
-.pill{flex:none;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
-.p-low{background:#FEF3C7;color:#92400E}.p-display{background:#DBEAFE;color:#1E3A8A}.p-store{background:#B42318;color:#fff}
-.p-ordered{background:#E0E7FF;color:#3730A3}.p-open{background:var(--soft);color:var(--mut)}.p-closed{background:#DCFCE7;color:#166534}.p-prev{background:#F3E8FF;color:#6B21A8}
-.dot{width:12px;height:12px;border-radius:6px;flex:none;display:inline-block}
-.d-low{background:#D97706}.d-display{background:#2563EB}.d-store{background:#B42318}
-.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
-.field input,.field select,.in{min-height:46px;border:1px solid var(--line2);border-radius:12px;padding:0 12px;font-size:16px;background:var(--card);color:var(--ink)}
-.scan{min-height:190px;border:0;border-radius:26px;background:var(--blue);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:none}
-.vf{flex:1;min-height:230px;border-radius:22px;background:#1C1E22;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.vf:before{content:"";position:absolute;inset:22px;border:2px dashed #5B6068;border-radius:16px;z-index:1;pointer-events:none}
+.stage{padding:28px 16px 48px;display:flex;justify-content:center}
+.phone{--pbg:#0B0B0D;--pc:#161619;--pl:#26262B;--pi:#F4F4F5;--pm:#9C9CA4;width:390px;max-width:100%;height:min(844px,calc(100vh - 110px));min-height:640px;background:var(--pbg);color:var(--pi);border-radius:44px;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 0 0 8px light-dark(#1A1A1C,#2A2A2E),0 30px 60px -20px rgba(0,0,0,.45);color-scheme:dark}
+@media(max-width:600px){.stage{padding:0}.phone{border-radius:0;height:calc(100vh - 41px);box-shadow:none;width:100%}}
+.phone :focus-visible{outline-color:#fff}
+.ps{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:18px;padding:22px 20px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ph .loc{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--pm)}
+.ph select{background:none;border:0;color:var(--pi);font-size:13px;font-weight:500;padding:0}
+.pt{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.pbtn{min-height:54px;border-radius:16px;background:#F4F4F5;color:#0B0B0D;font-weight:600;font-size:16px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.pbtn:disabled{opacity:.3}
+.pbtn2{min-height:50px;border-radius:16px;border:1px solid var(--pl);font-weight:500;font-size:15px;width:100%;color:var(--pi)}
+.pback{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;color:var(--pm);font-size:15px;min-height:44px}
+.scanbtn{flex:none;height:220px;border-radius:28px;background:#F4F4F5;color:#0B0B0D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.scanbtn svg{width:44px;height:44px;stroke-width:1.5}
+.scanbtn b{font-size:22px;letter-spacing:-.02em}
+.plist{display:flex;flex-direction:column}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--pl);text-align:left;width:100%}
+.prow:last-child{border-bottom:0}
+.prow .n{font-weight:500}.prow .d{font-size:13px;color:var(--pm);margin-top:2px}
+.plabel{font-size:13px;color:var(--pm);font-weight:500}
+.pcard{background:var(--pc);border-radius:18px;padding:16px}
+.pnav{display:flex;border-top:1px solid var(--pl);flex:none;padding-bottom:6px}
+.pnav button{flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--pm)}
+.pnav button[aria-current=page]{color:var(--pi)}
+.opt{width:100%;text-align:left;border-radius:16px;background:var(--pc);padding:15px 16px;display:flex;align-items:center;gap:14px;border:1.5px solid transparent}
+.opt.on{border-color:#F4F4F5}
+.opt .st i{width:10px;height:10px;border-radius:5px}
+.pin{min-height:50px;border-radius:14px;border:1px solid var(--pl);background:var(--pc);padding:0 14px;font-size:16px;color:var(--pi);width:100%}
+.pfld{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--pm)}
+.cam{flex:1;display:flex;flex-direction:column;background:#000}
+.vf{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 45%,#232327,#050506 70%)}
 .vf img{width:100%;height:100%;object-fit:cover}
-.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.chip{min-height:56px;border-radius:12px;border:2px solid #3A3D43;background:#16181B;color:#fff;font-size:11.5px;line-height:1.2;padding:3px}
-.chip.on{border-color:#fff;background:#2A2D33}
-.chip small{display:block;color:#C9CCD1;font-size:11px}
-.shutter{width:76px;height:76px;border-radius:38px;background:#fff;border:6px solid #5B6068;flex:none}
-.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
-.steps{display:flex;flex-direction:column;gap:10px;text-align:left}
-.steps div{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut)}
-.steps div.on{color:var(--ink);font-weight:500}
-.tick{width:22px;height:22px;border-radius:11px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;flex:none}
-.on .tick{background:#15803D;border-color:#15803D}
-.conf{display:grid;grid-template-columns:92px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13px}
-.bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:#15803D}
-.banner{border-radius:12px;padding:10px 12px;font-size:13px}
-.b-warn{background:#FFF7ED;color:#7C2D12;border:1px solid #FED7AA}.b-info{background:var(--bluebg);color:var(--bluefg)}.b-off{background:#15171A;color:#fff}
-.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
-.tog{width:52px;height:30px;border-radius:15px;border:0;background:var(--line2);position:relative;flex:none}
-.tog:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
-.tog[aria-checked=true]{background:#15803D}.tog[aria-checked=true]:after{left:25px}
-.ptoast{position:absolute;left:14px;right:14px;bottom:72px;background:#15171A;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;z-index:5}
-.sheet{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;z-index:6}
-.sheet>div{background:var(--card);width:100%;border-radius:22px 22px 0 0;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:85%;overflow-y:auto}
-/* manager */
-.mtabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:18px}
-.mtabs button{min-height:46px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;font-size:15px;color:var(--mut)}
-.mtabs button[aria-current=page]{color:var(--bluefg);border-bottom-color:var(--blue)}
-.mhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.kpi b{display:block;font:600 clamp(24px,3vw,30px)/1.1 "Space Grotesk",sans-serif;margin-top:6px}
-.cols{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-.main{flex:999 1 640px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.side{flex:1 1 340px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
-.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
-.filters .in{min-height:42px;flex:1 1 200px}
-.sel{min-height:42px;border:1px solid var(--line2);border-radius:10px;padding:0 8px;background:var(--card);font-size:15px}
-.fchip{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-size:13px;font-weight:500}
-.fchip.on{border-color:var(--blue);background:var(--bluebg);color:var(--bluefg)}
-.rw{display:flex;align-items:center;border-bottom:1px solid var(--line)}
-.rw input{width:20px;height:20px;margin:0 0 0 14px;flex:none;accent-color:var(--blue)}
-.row{flex:1;text-align:left;display:grid;grid-template-columns:2.3fr 1.1fr 1.1fr .9fr 1.1fr .9fr .8fr;gap:10px;align-items:center;padding:12px 14px;border:0;background:transparent;font-size:14px}
-.rw:hover{background:var(--hover)}.rw.on{background:var(--bluebg)}
-.rh{font-size:12px;font-weight:600;color:var(--mut);background:var(--hover)}
-.grp{padding:8px 14px;font-size:13px;font-weight:600;background:var(--soft);border-bottom:1px solid var(--line)}
-.scroll{overflow-x:auto}.tbl{min-width:860px}
-@media(max-width:760px){.tbl{min-width:0}.row{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.row .x{display:none}.rh .x{display:none}}
-.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:var(--bluebg);border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
-.toast{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#15171A;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
-.toast button{min-height:36px;border:0;border-radius:8px;background:#2E3137;color:#fff;padding:0 10px}
+.br{position:absolute;width:34px;height:34px;border-color:rgba(255,255,255,.85);border-style:solid;z-index:2}
+.br.a{top:22%;left:14%;border-width:2px 0 0 2px;border-radius:10px 0 0 0}.br.b{top:22%;right:14%;border-width:2px 2px 0 0;border-radius:0 10px 0 0}
+.br.c{bottom:22%;left:14%;border-width:0 0 2px 2px;border-radius:0 0 0 10px}.br.d{bottom:22%;right:14%;border-width:0 2px 2px 0;border-radius:0 0 10px 0}
+.camtop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:18px 18px;z-index:3;font-size:14px}
+.hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:3;font-size:12px;font-weight:500;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.6);white-space:nowrap;backdrop-filter:blur(6px)}
+.shots{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 4px;scroll-snap-type:x mandatory}
+.shots button{flex:none;scroll-snap-align:start;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.3;text-align:left;background:#17171A;color:#C9C9CE;border:1px solid #26262B}
+.shots button.on{background:#F4F4F5;color:#0B0B0D;border-color:#F4F4F5}
+.camctl{display:flex;align-items:center;justify-content:space-between;padding:14px 26px 22px}
+.shutter{width:74px;height:74px;border-radius:37px;border:4px solid #F4F4F5;display:flex;align-items:center;justify-content:center}
+.shutter span{width:58px;height:58px;border-radius:29px;background:#F4F4F5}
+.round{width:48px;height:48px;border-radius:24px;background:#1C1C1F;display:flex;align-items:center;justify-content:center}
+.steps{display:flex;flex-direction:column;gap:14px;font-size:15px}
+.steps div{display:flex;align-items:center;gap:12px;color:var(--pm)}
+.steps div.on{color:var(--pi)}
+.steps .tk{width:22px;height:22px;border-radius:11px;border:1.5px solid var(--pl);display:flex;align-items:center;justify-content:center}
+.steps .on .tk{background:#F4F4F5;border-color:#F4F4F5;color:#0B0B0D}
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.spec div span{display:block;font-size:12px;color:var(--pm)}.spec div b{font-weight:500}
+.conf{display:grid;grid-template-columns:90px minmax(0,1fr) 36px;gap:10px;align-items:center;font-size:13px}
+.bar{height:4px;border-radius:2px;background:var(--pl);overflow:hidden}.bar i{display:block;height:100%;background:#F4F4F5}
+.pbanner{font-size:13px;color:var(--pm);background:var(--pc);border-radius:14px;padding:12px 14px;line-height:1.45}
+.ptoast{position:absolute;left:16px;right:16px;bottom:84px;background:#F4F4F5;color:#0B0B0D;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:500;z-index:9}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;z-index:8}
+.sheet>div{background:#161619;width:100%;border-radius:26px 26px 0 0;padding:22px 20px 26px;display:flex;flex-direction:column;gap:14px;max-height:88%;overflow-y:auto}
+.grab{width:36px;height:4px;border-radius:2px;background:#3A3A40;align-self:center;margin-top:-8px}
+.tog{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none}
+.tog:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tog[aria-checked=true]{background:var(--ink)}.tog[aria-checked=true]:after{left:21px}
+.phone .tog{background:#3A3A40}.phone .tog[aria-checked=true]{background:#F4F4F5}.phone .tog[aria-checked=true]:after{background:#0B0B0D}
+@keyframes pulse{50%{opacity:.35}}.pulse{animation:pulse 1.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+/* dashboard */
+.app{display:flex;min-height:calc(100vh - 41px)}
+.side{width:236px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;padding:18px 12px;gap:4px;position:sticky;top:0;height:calc(100vh - 41px)}
+.biz{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}
+.biz .mark{width:30px;height:30px;border-radius:8px}
+.biz b{font-size:14px;line-height:1.2;display:block}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:9px;font-size:14px;color:var(--ink2);text-align:left;width:100%}
+.nav button:hover{background:var(--hover);color:var(--ink)}
+.nav button[aria-current=page]{background:var(--soft);color:var(--ink);font-weight:500}
+.nav .cnt{margin-left:auto;font-size:12px;color:var(--ink3)}
+.locsel{margin:0 4px 14px}
+.foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px 0;border-top:1px solid var(--line)}
+.main{flex:1;padding:32px clamp(16px,3.5vw,44px) 60px;max-width:1240px}
+.phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:24px}
+.phead h1{font-size:28px}
+.phead p{margin:6px 0 0;color:var(--ink2);font-size:14px}
+@media(max-width:900px){.app{flex-direction:column}.side{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);padding:12px}.biz{padding:0 4px 10px}.nav{flex-direction:row;overflow-x:auto}.nav button{flex:none;width:auto}.nav .cnt{margin-left:4px}.locsel{margin:0 0 10px}.side .foot{display:none}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:24px;overflow:hidden}
+.stats>div{padding:16px 18px;border-right:1px solid var(--line)}.stats>div:last-child{border-right:0}
+.stats b{display:block;font-size:30px;font-weight:600;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.cardpad{padding:18px 20px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.toolbar .in{flex:1 1 220px;max-width:360px}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{min-height:34px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--ink2);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tbl{width:100%}
+.tr{display:grid;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px;text-align:left;width:100%}
+.tr:last-child{border-bottom:0}
+.th{font-size:12px;color:var(--ink3);font-weight:500;padding-top:10px;padding-bottom:10px}
+button.tr:hover,.tr.click:hover{background:var(--hover)}
+.tr.sel{background:var(--soft)}
+.r-cols{grid-template-columns:24px minmax(0,2.4fr) 1.2fr .8fr 1.2fr .9fr .7fr}
+.r-cols input{width:16px;height:16px;accent-color:var(--ink)}
+.grp{padding:16px 18px 6px;font-size:12px;font-weight:600;color:var(--ink3);border-bottom:1px solid var(--line)}
+.c-cols{grid-template-columns:minmax(0,2.2fr) 1.2fr .8fr .8fr 90px}
+.t-cols{grid-template-columns:minmax(0,1.6fr) 1fr 1.2fr .7fr .9fr}
+.s-cols{grid-template-columns:1.2fr 1.4fr .6fr .7fr .7fr}
+@media(max-width:760px){.r-cols{grid-template-columns:24px minmax(0,1fr) auto}.c-cols,.t-cols,.s-cols{grid-template-columns:minmax(0,1fr) auto}.tr .x{display:none}}
+.empty{padding:48px 18px;text-align:center;color:var(--ink2)}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--soft);font-size:14px}
+.pop{position:absolute;z-index:30;top:calc(100% + 6px);right:0;width:300px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.25);padding:16px;display:flex;flex-direction:column;gap:12px}
+.backdrop{position:fixed;inset:0;background:rgba(10,10,12,.35);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);z-index:41;border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-20px 0 50px -20px rgba(0,0,0,.25)}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 24px 16px;border-bottom:1px solid var(--line)}
+.dbody{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:22px}
+.dfoot{padding:14px 24px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.sect{display:flex;flex-direction:column;gap:10px}
+.sect>h3{font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:0}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,10,12,.35)}
+.modal>div{background:var(--panel);border-radius:18px;width:min(720px,100%);max-height:88vh;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35)}
+.x-btn{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}.x-btn:hover{background:var(--soft)}
 .thumbs{display:flex;gap:8px;overflow-x:auto}
-.thumb{width:84px;height:84px;border-radius:10px;flex:none;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.thumb{width:76px;height:76px;border-radius:10px;flex:none;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;color:var(--ink3);text-align:center;padding:4px}
 .thumb img{width:100%;height:100%;object-fit:cover}
-.tl{display:flex;flex-direction:column;gap:0}
-.tl div{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;font-size:13px;padding-bottom:10px;position:relative}
-.tl div:before{content:"";width:8px;height:8px;border-radius:4px;background:var(--line2);margin:6px 3px 0}
-.sub{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.tbox{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.trow{display:grid;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px}
-.cat-t{grid-template-columns:2.2fr 1.1fr .9fr .8fr .9fr}
-.team-t{grid-template-columns:1.6fr 1.1fr 1.2fr .8fr 1fr}
-@media(max-width:760px){.cat-t,.team-t{grid-template-columns:minmax(0,1fr) auto}.trow .x{display:none}}
-.two{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}.two>*{flex:1 1 360px}
-.stack3{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--soft)}
-.stack3 i{display:block;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut)}
-.legend span{display:flex;align-items:center;gap:6px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
-.modal>div{background:var(--card);border-radius:18px;width:min(760px,100%);max-height:88vh;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
-.sheetrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) auto 50px 60px;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
-.sheetrow .n{text-align:right}
-@media(max-width:560px){.sheetrow{grid-template-columns:minmax(0,1fr) auto}.sheetrow .x{display:none}}
-.topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px}
-.me{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
-.av{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
-.av-employee{background:#DBEAFE;color:#1E3A8A}.av-manager{background:#FEF3C7;color:#92400E}.av-owner{background:#15171A;color:#fff}
-.role{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px}
-.r-employee{background:#DBEAFE;color:#1E3A8A}.r-manager{background:#FEF3C7;color:#92400E}.r-owner{background:#15171A;color:#fff}
-.login{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;max-width:1100px;margin:8px auto 0}
-.lcard{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
-.lcard:hover{border-color:var(--blue)}
-.lcard ul{margin:0;padding-left:18px;font-size:14px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
-.perm{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 70px;font-size:13px;border-bottom:1px solid var(--line);padding:8px 0;align-items:center}
+.tl{display:flex;flex-direction:column}
+.tl div{display:grid;grid-template-columns:10px minmax(0,1fr);gap:12px;font-size:13px;padding-bottom:12px;position:relative}
+.tl div:before{content:"";width:7px;height:7px;border-radius:4px;background:var(--line);margin-top:6px;box-shadow:0 0 0 3px var(--panel)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--btn);color:var(--btnfg);border-radius:12px;padding:12px 16px;font-size:14px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);box-shadow:0 18px 40px -12px rgba(0,0,0,.35)}
+.toast button{opacity:.7;font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:14px 0}
+.mini b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hb{display:grid;grid-template-columns:100px minmax(0,1fr) 28px;gap:12px;align-items:center;font-size:13px}
+.hb .bar{height:6px;background:var(--soft)}.hb .bar i{background:var(--ink)}
+.stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft)}.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink2)}.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:4px;display:inline-block}
+.list>*{border-bottom:1px solid var(--line)}.list>*:last-child{border-bottom:0}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;width:100%;text-align:left}
+.li>span:first-child{flex:1;min-width:0}.li>.st,.li>.tag{flex:none}
+.codebox{border:1px dashed var(--ink3);border-radius:14px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.codebox .mono{font-size:30px;font-weight:500}
+.dbt{width:100%;border-collapse:collapse;font-size:13px}
+.dbt th{text-align:left;font-weight:500;color:var(--ink3);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px}
+.dbt td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.setrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.perm{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px 72px;font-size:13px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
 .perm span:not(:first-child){text-align:center}
-.yes{color:#15803D;font-weight:700}.no{color:var(--mut)}
-.loccard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
-.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.mini div{background:var(--soft);border-radius:10px;padding:8px 10px}
-.mini b{display:block;font:600 22px/1.1 "Space Grotesk",sans-serif}
-.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 32px;gap:10px;align-items:center;font-size:14px}
-.hbar .bar{height:10px;border-radius:5px}.hbar .bar i{background:var(--blue)}
-.db{width:100%;border-collapse:collapse;font-size:13px}
-.db th{text-align:left;font-weight:600;color:var(--mut);background:var(--hover);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-.db td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-.setrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+@media(max-width:600px){.rb-long,.who .role-t{display:none}.toast{left:12px;right:12px;transform:none;max-width:none;bottom:16px}.toast button{flex:none}.stats b{font-size:24px}}
+button.tag:hover{border-color:var(--ink3)}
 </style>
 </head>
 <body>
-<div class="top">
-<div class="topbar">
-<div><h1>Smoke Shop Stock App: clickable demo</h1><div class="note">Sample data only. The AI step is simulated. Every account shares the same sample data.</div></div>
-<div id="me"></div>
-</div>
-</div>
-<div class="wrap">
-<div id="login" hidden></div>
-<div id="emp" hidden><div class="phone" id="phone"></div><input type="file" id="e-file" accept="image/*" hidden></div>
+<div class="ribbon"><span>Demo<span class="rb-long"> · sample data · AI simulated</span></span><span class="who" id="who"></span></div>
+<div id="login"></div>
+<div id="emp" hidden><div class="stage"><div class="phone" id="phone"></div></div><input type="file" id="e-file" accept="image/*" hidden></div>
 <div id="mgr" hidden></div>
-</div>
-<div id="modal"></div>
+<div id="layer"></div>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={low:{label:'Running low',sub:'Still some on the shelf',rank:1},display:{label:'Shelf empty',sub:'Display is empty, may be in back stock',rank:2},store:{label:'Store is out',sub:'None left anywhere in the store',rank:3}};
-const pill=s=>`<span class="pill p-${s}">${ST[s].label}</span>`;
-const statePill=s=>s==='ordered'?'<span class="pill p-ordered">Ordered</span>':s==='open'?'<span class="pill p-open">Open</span>':s==='restocked'?'<span class="pill p-closed">Restocked</span>':'<span class="pill p-open">Dismissed</span>';
+const pill=s=>`<span class="st st-${s}"><i></i>${ST[s].label}</span>`;
+const statePill=s=>`<span class="tag">${{ordered:'Ordered',open:'Open',restocked:'Restocked',dismissed:'Dismissed'}[s]}</span>`;
 const AI={top1:'AI first guess accepted',topk:'picked from AI top 3',corrected:'AI corrected by employee',manual:'manual entry'};
 const ROLE={owner:'Owner',manager:'Manager',employee:'Employee'};
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9.%]+/g,'');
@@ -177,8 +229,9 @@ const fmtMin=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;re
 const when=(d,m)=>(d===0?'Today ':d===1?'Yesterday ':d+' days ago, ')+fmtMin(m);
 const ord=x=>-x.day*1440+x.min;
 const csvOf=(cols,rows)=>[cols.join(',')].concat(rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))).join('\n');
-const copy=(text,el,n)=>navigator.clipboard.writeText(text).then(()=>{el.textContent=n===1&&!text.includes('\n')?'Copied.':'Copied '+n+' rows.';},()=>{el.textContent='Your browser blocked copying here.';});
-
+const copy=(text,el,n)=>navigator.clipboard.writeText(text).then(()=>{el.textContent=n===1&&!text.includes('\n')?'Copied':'Copied '+n+' rows';},()=>{el.textContent='Copying is blocked here';});
+const IC={home:'<path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',scan:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',back:'<path d="m15 6-6 6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',inbox:'<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14l1 8v6H4v-6z"/>',box:'<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c1.6.6 2.6 2.2 3 5"/>',store:'<path d="M4 9 5.5 4h13L20 9"/><path d="M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11z"/><path d="M5 14v6h14v-6"/>',pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',db:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',right:'<path d="m9 6 6 6-6 6"/>',sun:'<path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><circle cx="12" cy="12" r="4"/>'};
+const ic=(n,cls)=>`<svg class="i ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 /* ---------- Shared data (sample) ---------- */
 const SET={name:'Demo Smoke Shop',cap:500,retention:'180 days after a report closes',mgrPwd:true,empPin:false};
 const LOCS=[{name:'Main St'},{name:'Downtown'}];
@@ -211,7 +264,7 @@ const TEAM=[
 {name:'Marcus T.',email:'marcus@example.com',role:'employee',locs:['Main St','Downtown'],active:true,last:'Today 1:22 PM'},
 {name:'Priya S.',email:'priya@example.com',role:'employee',locs:['Downtown'],active:true,last:'Today 2:02 PM'}];
 const CODES=[{code:'R7KD-M2QX',for:'Chris',role:'employee',locs:['Downtown'],day:2,by:'Sam K.'},{code:'H4NW-8TPA',for:'Leo',role:'manager',locs:['Downtown'],day:0,by:'Sam K.'}];
-const locsText=l=>l.length===LOCS.length?'All locations':l.join(', ');
+const locsText=l=>l.length===LOCS.length&&LOCS.length>1?'All stores':l.join(', ');
 const managerOf=loc=>TEAM.filter(m=>m.role==='manager'&&m.active&&m.locs.includes(loc)).map(m=>m.name);
 const S=(who,day,hm,status,ai,sug)=>{const[h,m]=hm.split(':').map(Number);return{who,day,min:h*60+m,status,ai,sug:sug||null,photo:null};};
 let seq=100;
@@ -262,6 +315,7 @@ function addSub(pid,loc,sub){
   return prevCount;
 }
 
+
 /* ---------- Accounts: sign-up, join codes, sign-in ---------- */
 const PROFILES={employee:'Jordan M.',manager:'Dana P.',owner:'Sam K.'};
 let CUR=null;
@@ -274,204 +328,187 @@ const L={view:'pick',f:{name:'',email:'',biz:'',s1:'Main St',s2:'Downtown'},code
 function renameLoc(o,n){if(o===n)return;LOCS.forEach(l=>{if(l.name===o)l.name=n;});REP.forEach(r=>{if(r.loc===o)r.loc=n;});TEAM.forEach(m=>{m.locs=m.locs.map(x=>x===o?n:x);});CODES.forEach(c=>{c.locs=c.locs.map(x=>x===o?n:x);});LOG.forEach(l=>{if(l.loc===o)l.loc=n;});if(E.loc===o)E.loc=n;}
 function dropLoc(o,keep){for(let i=REP.length-1;i>=0;i--)if(REP[i].loc===o)REP.splice(i,1);LOCS.splice(LOCS.findIndex(l=>l.name===o),1);TEAM.forEach(m=>{m.locs=m.locs.filter(x=>x!==o);if(!m.locs.length)m.locs=[keep];});CODES.forEach(c=>{c.locs=c.locs.filter(x=>x!==o);if(!c.locs.length)c.locs=[keep];});for(let i=LOG.length-1;i>=0;i--)if(LOG[i].loc===o)LOG.splice(i,1);}
 function renamePerson(o,n,email){const m=TEAM.find(x=>x.name===o);m.name=n;m.email=email;REP.forEach(r=>{r.subs.forEach(x=>{if(x.who===o)x.who=n;});r.hist.forEach(h=>{if(h.who===o)h.who=n;});calc(r);});LOG.forEach(l=>{if(l.who===o)l.who=n;});CODES.forEach(c=>{if(c.by===o)c.by=n;});CAT.forEach(p=>{if(p.addedBy===o)p.addedBy=n;});Object.keys(PROFILES).forEach(k=>{if(PROFILES[k]===o)PROFILES[k]=n;});}
-function renderMe(){
-  $('me').innerHTML=CUR?`<div class="me"><span class="av av-${CUR.role}">${initials(CUR.name)}</span><span><span style="display:block;font-weight:600;font-size:14px">${esc(CUR.name)}</span><span class="role r-${CUR.role}">${ROLE[CUR.role]}</span></span><button class="ghost sm" data-switch>Sign out</button></div>`:'';
-}
+function renderWho(){$('who').innerHTML=CUR?`<span class="av" style="width:24px;height:24px;font-size:10px">${initials(CUR.name)}</span><span>${esc(CUR.name)}<span class="mut role-t"> · ${ROLE[CUR.role]}</span></span><button class="lnk sm" data-switch>Sign out</button>`:'';}
 function renderLogin(){
-  const err=L.err?`<div class="banner b-warn">${esc(L.err)}</div>`:'';
+  const err=L.err?`<div class="err" role="alert">${esc(L.err)}</div>`:'';
   if(L.view==='signup'){
-    $('login').innerHTML=`<div class="card" style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:22px">
-    <button class="link" data-lview="pick">← Back</button><h2 style="font-size:26px">Create your business account</h2><div class="s" style="margin:0">You'll be the owner. Next you'll add managers and employees with join codes.</div>
-    <b style="margin-top:6px">You</b><label class="field">Your name<input data-lf="name" value="${esc(L.f.name)}" placeholder="e.g. Devin R." autocomplete="name"></label><label class="field">Email<input data-lf="email" type="email" value="${esc(L.f.email)}" placeholder="you@yourshop.com" autocomplete="email"></label>
-    <b style="margin-top:6px">Your business</b><label class="field">Business name<input data-lf="biz" value="${esc(L.f.biz)}" placeholder="e.g. Cloud Nine Smoke Shop"></label>
-    <label class="field">First store<input data-lf="s1" value="${esc(L.f.s1)}" placeholder="e.g. Main St"></label><label class="field">Second store (optional)<input data-lf="s2" value="${esc(L.f.s2)}" placeholder="Leave blank for one store"></label>
-    <div class="banner b-info">Demo: your business opens with sample staff and reports so there's something to look at. Nothing is saved, and the real app also sets a password or sends a sign-in link.</div>${err}
-    <button class="btn" data-signup>Create account</button></div>`;
-    return;
+    $('login').innerHTML=`<div class="welcome"><div class="form">
+    <button class="lnk sm" style="align-self:flex-start;text-decoration:none" data-lview="pick">← Back</button><h1>Create your business</h1><p class="mut" style="margin:0">You'll be the owner. Next you'll add your team with join codes.</p>
+    <label class="fld">Your name<input class="in" data-lf="name" value="${esc(L.f.name)}" autocomplete="name"></label>
+    <label class="fld">Email<input class="in" data-lf="email" type="email" value="${esc(L.f.email)}" autocomplete="email"></label>
+    <label class="fld">Business name<input class="in" data-lf="biz" value="${esc(L.f.biz)}" placeholder="e.g. Cloud Nine Smoke Shop"></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="fld">First store<input class="in" data-lf="s1" value="${esc(L.f.s1)}"></label><label class="fld">Second store<input class="in" data-lf="s2" value="${esc(L.f.s2)}" placeholder="Optional"></label></div>
+    <div class="note">Demo: your business opens with sample staff and reports. Nothing is saved.</div>${err}
+    <button class="btn" style="min-height:48px" data-signup>Create account</button></div></div>`;return;
   }
   if(L.view==='join'){
-    const c=L.found,open=CODES.filter(x=>codeState(x)==='waiting').slice(0,3);
-    $('login').innerHTML=`<div class="card" style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:22px">
-    <button class="link" data-lview="pick">← Back</button><h2 style="font-size:26px">Join your team</h2><div class="s" style="margin:0">Enter the code your owner or manager gave you. It already knows your role and your store.</div>
-    ${!c?`<label class="field">Join code<input id="j-code" value="${esc(L.code)}" placeholder="XXXX-XXXX" autocapitalize="characters" autocomplete="off" style="font-size:22px;letter-spacing:.08em;text-transform:uppercase"></label>${err}<button class="btn" data-joincheck>Continue</button>
-    ${open.length?`<div class="s">Demo codes you can try: ${open.map(x=>`<b>${x.code}</b> (${ROLE[x.role]}, ${locsText(x.locs)})`).join(' · ')}. Owners and managers make new ones in the Team tab.</div>`:''}`
-    :`<div class="card" style="background:var(--bluebg);border-color:transparent"><div class="s" style="margin:0">Code ${c.code} is valid</div><div style="font-size:17px;margin-top:4px">You're joining <b>${esc(SET.name)}</b> as <span class="role r-${c.role}">${ROLE[c.role]}</span> at <b>${esc(locsText(c.locs))}</b></div><div class="s">Set up by ${esc(c.by)}</div></div>
-    <label class="field">Your name<input data-lj="name" value="${esc(L.j.name)}" placeholder="e.g. ${esc(c.for||'Chris')} L." autocomplete="name"></label><label class="field">Email<input data-lj="email" type="email" value="${esc(L.j.email)}" placeholder="you@example.com" autocomplete="email"></label>${err}
-    <button class="btn" data-joincreate>Create my account</button><button class="link" data-joinreset>Use a different code</button>`}</div>`;
-    return;
+    const c=L.found,open=CODES.filter(x=>codeState(x)==='waiting').slice(0,2);
+    $('login').innerHTML=`<div class="welcome"><div class="form">
+    <button class="lnk sm" style="align-self:flex-start;text-decoration:none" data-lview="pick">← Back</button><h1>Join your team</h1>
+    ${!c?`<p class="mut" style="margin:0">Enter the code from your owner or manager. It already knows your role and store.</p>
+    <input class="in mono" id="j-code" value="${esc(L.code)}" placeholder="XXXX-XXXX" aria-label="Join code" autocapitalize="characters" autocomplete="off" style="min-height:60px;font-size:26px;text-align:center;text-transform:uppercase">${err}
+    <button class="btn" style="min-height:48px" data-joincheck>Continue</button>
+    ${open.length?`<div class="note">Demo codes: ${open.map(x=>`<b class="mono">${x.code}</b> ${ROLE[x.role].toLowerCase()}, ${esc(locsText(x.locs))}`).join(' · ')}</div>`:''}`
+    :`<div class="card cardpad"><div class="xs mut">Code <span class="mono">${c.code}</span> · from ${esc(c.by)}</div><div style="font-size:18px;margin-top:6px;line-height:1.35">You're joining <b>${esc(SET.name)}</b> as ${ROLE[c.role].toLowerCase()} at <b>${esc(locsText(c.locs))}</b>.</div></div>
+    <label class="fld">Your name<input class="in" data-lj="name" value="${esc(L.j.name)}" autocomplete="name"></label><label class="fld">Email<input class="in" data-lj="email" type="email" value="${esc(L.j.email)}" autocomplete="email"></label>${err}
+    <button class="btn" style="min-height:48px" data-joincreate>Create my account</button><button class="lnk sm" data-joinreset>Use a different code</button>`}</div></div>`;return;
   }
-  const card=(role,title,lines)=>{const m=TEAM.find(x=>x.name===PROFILES[role]);if(!m)return '';return `<button class="lcard" data-login="${role}"><span style="display:flex;align-items:center;gap:12px"><span class="av av-${role}" style="width:48px;height:48px;border-radius:24px;font-size:17px">${initials(m.name)}</span><span><span class="disp" style="display:block;font-size:20px">${esc(m.name)}</span><span class="role r-${role}">${ROLE[role]}</span> <span class="s" style="display:inline">${esc(locsText(m.locs))}</span></span></span><b>${title}</b><ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul><span class="ghost sm" style="display:flex;align-items:center;justify-content:center;margin-top:auto">Sign in as ${esc(m.name.split(' ')[0])}</span></button>`;};
+  const demo=['owner','manager','employee'].map(r=>{const m=TEAM.find(x=>x.name===PROFILES[r]);return m?`<button data-login="${r}"><span class="av">${initials(m.name)}</span>${esc(m.name.split(' ')[0])} <span class="mut">· ${ROLE[r]}</span></button>`:'';}).join('');
   const others=TEAM.filter(m=>m.active&&!Object.values(PROFILES).includes(m.name));
-  $('login').innerHTML=`<div style="text-align:center;max-width:680px;margin:0 auto"><h2 style="font-size:clamp(26px,3.5vw,34px)">Welcome</h2><div class="note" style="font-size:15px">The owner sets up the business. Managers and employees join with a code from the owner or their manager.</div></div>
-  <div class="login" style="max-width:820px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-  <button class="lcard" data-lview="signup" style="border:2px solid var(--blue)"><span class="disp" style="font-size:22px">Create a business account</span><span class="s" style="margin:0;font-size:14px">For owners. Set up your business and stores, then add your team with join codes.</span><span class="btn sm" style="display:flex;align-items:center;justify-content:center;margin-top:auto">Get started</span></button>
-  <button class="lcard" data-lview="join"><span class="disp" style="font-size:22px">Join with a code</span><span class="s" style="margin:0;font-size:14px">For managers and employees. Your code puts you in the right role and store.</span><span class="ghost sm" style="display:flex;align-items:center;justify-content:center;margin-top:auto">Enter my code</span></button></div>
-  <div style="text-align:center;margin:36px auto 0"><b>Or look around with a demo account</b><div class="note">A sample business with two stores.</div></div>
-  <div class="login">
-  ${card('owner','Owner: runs the business',['Sets up stores and creates join codes','Decides who works where, and in what role','Oversees every store, every day','AI accuracy, settings and the full database'])}
-  ${card('manager','Manager: runs one store',['Today view and every report for their store','Orders, restocks and fixes wrong products','Catalog edits and order sheet exports','Creates join codes for their employees'])}
-  ${card('employee','Employee: phone app',['Scans and reports products','AI adds new products from a scan','Sees and fixes only their own reports','No dashboard, exports or team settings'])}
-  </div>
-  ${others.length?`<div class="card" style="max-width:1100px;margin:16px auto 0"><b style="font-size:14px">Other accounts</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${others.map(m=>`<button class="ghost sm" data-loginname="${TEAM.indexOf(m)}"><span class="role r-${m.role}">${ROLE[m.role]}</span> ${esc(m.name)}</button>`).join('')}</div></div>`:''}`;
+  $('login').innerHTML=`<div class="welcome"><div class="mark">${ic('scan')}</div>
+  <h1>Restock reports from a single photo.</h1>
+  <p>Employees snap what's running low. AI identifies it. Managers get one clean list of what to order.</p>
+  <div class="cta"><button class="btn" data-lview="signup">Create a business account</button><button class="btn2" data-lview="join">Join with a code</button></div>
+  <div style="display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:20px"><span class="sm mut">Or explore a demo account</span><div class="demo-row">${demo}</div>
+  ${others.length?`<select class="sel" id="other" aria-label="Other demo accounts" style="width:auto;min-height:36px;font-size:13px;color:var(--ink2)"><option value="">Other accounts…</option>${others.map(m=>`<option value="${TEAM.indexOf(m)}">${esc(m.name)} · ${ROLE[m.role]}</option>`).join('')}</select>`:''}</div></div>`;
 }
 function signIn(m,hash){
   CUR=m&&m.active?m:null;
   if(hash!==undefined){if(hash)location.hash=hash;else history.replaceState(null,'',location.pathname+location.search);}
-  $('login').hidden=!!CUR;$('emp').hidden=!CUR||CUR.role!=='employee';$('mgr').hidden=!CUR||CUR.role==='employee';
-  renderMe();window.scrollTo(0,0);
+  $('login').hidden=!!CUR;$('emp').hidden=!CUR||CUR.role!=='employee';$('mgr').hidden=!CUR||CUR.role==='employee';$('layer').innerHTML='';
+  renderWho();window.scrollTo(0,0);
   if(!CUR){renderLogin();return;}
   if(CUR.role==='employee'){Object.assign(E,{tab:'home',screen:'home',sel:null,loc:CUR.locs[0]});renderE();}
-  else{Object.assign(M,{tab:CUR.role==='owner'?'overview':'today',loc:CUR.role==='owner'?'all':CUR.locs[0],sel:null,checked:new Set(),toast:'',lastCode:null});renderM();}
+  else{Object.assign(M,{tab:CUR.role==='owner'?'overview':'today',loc:CUR.role==='owner'?'all':CUR.locs[0],sel:null,drawer:null,modal:null,checked:new Set(),toast:'',lastCode:null,pop:false});renderM();}
 }
 function show(role){const m=role&&PROFILES[role]?TEAM.find(x=>x.name===PROFILES[role]&&x.role===role):null;signIn(m);}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-login],[data-switch],[data-lview],[data-loginname],[data-signup],[data-joincheck],[data-joincreate],[data-joinreset]');if(!b)return;const d=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-login],[data-switch],[data-lview],[data-signup],[data-joincheck],[data-joincreate],[data-joinreset]');if(!b)return;const d=b.dataset;
   if(d.login)return signIn(TEAM.find(x=>x.name===PROFILES[d.login]),d.login);
-  if(d.loginname!==undefined)return signIn(TEAM[+d.loginname],'');
   if('switch' in d){L.view='pick';L.err='';return signIn(null,'');}
   if(d.lview){L.view=d.lview;L.err='';L.found=null;return renderLogin();}
   if('joinreset' in d){L.found=null;L.code='';L.err='';return renderLogin();}
   if('signup' in d){const f=L.f,nm=f.name.trim(),em=f.email.trim().toLowerCase(),bz=f.biz.trim(),s1=f.s1.trim(),s2=f.s2.trim();
-    L.err=!nm?'Enter your name.':!emailOk(em)?'Enter a valid email.':!bz?'Enter your business name.':!s1?'Name your first store.':norm(s1)===norm(s2)?'Give your two stores different names.':TEAM.some(m=>m.role!=='owner'&&(m.name===nm||m.email===em))?'That name or email is already used by someone on the sample team.':'';
+    L.err=!nm?'Enter your name.':!emailOk(em)?'Enter a valid email.':!bz?'Enter your business name.':!s1?'Name your first store.':norm(s1)===norm(s2)?'Give your two stores different names.':TEAM.some(m=>m.role!=='owner'&&(m.name===nm||m.email===em))?'That name or email is already used on the sample team.':'';
     if(L.err)return renderLogin();
     const owner=TEAM.find(m=>m.role==='owner');renamePerson(owner.name,nm,em);SET.name=bz;
     renameLoc(LOCS[0].name,s1);if(s2)renameLoc(LOCS[1].name,s2);else dropLoc(LOCS[1].name,s1);owner.locs=LOCS.map(l=>l.name);
-    LOG.forEach(l=>{if(l.text==='created the business account')l.day=0,l.min=nowMin();});
-    signIn(owner,'owner');M.tab='team';M.toast='Your business is set up. Next step: create a join code for each manager and employee, and pick their store.';return renderM();}
+    LOG.forEach(l=>{if(l.text==='created the business account'){l.day=0;l.min=nowMin();}});
+    signIn(owner,'owner');M.tab='team';M.drawer='addperson';renderM();return mtoast('Your business is ready. Add your first manager or employee with a join code.');}
   if('joincheck' in d){const raw=L.code.toUpperCase().replace(/[^A-Z0-9]/g,''),code=raw.slice(0,4)+'-'+raw.slice(4,8),c=CODES.find(x=>x.code===code);
-    if(!c||codeState(c)!=='waiting'){L.err=c?'That code was already '+(codeState(c)==='used'?'used':codeState(c))+'. Ask for a new one.':'That code isn\'t valid. Check it and try again.';return renderLogin();}
+    if(!c||codeState(c)!=='waiting'){L.err=c?'That code was already '+(codeState(c)==='used'?'used':codeState(c))+'. Ask for a new one.':"That code isn't valid. Check it and try again.";return renderLogin();}
     L.found=c;L.err='';L.j={name:'',email:''};return renderLogin();}
   if('joincreate' in d){const c=L.found,nm=L.j.name.trim(),em=L.j.email.trim().toLowerCase();
-    L.err=!nm?'Enter your name.':!emailOk(em)?'Enter a valid email.':TEAM.some(m=>m.email===em)?'That email already has an account. Sign in instead.':TEAM.some(m=>m.name===nm)?'Someone on the team already uses that name. Add a last initial.':'';
+    L.err=!nm?'Enter your name.':!emailOk(em)?'Enter a valid email.':TEAM.some(m=>m.email===em)?'That email already has an account.':TEAM.some(m=>m.name===nm)?'Someone already uses that name. Add a last initial.':'';
     if(L.err)return renderLogin();
     const m={name:nm,email:em,role:c.role,locs:c.locs.slice(),active:true,last:'Now'};TEAM.push(m);c.used=true;c.usedBy=nm;
     log(0,nowMin(),nm,'Team',`joined with code ${c.code} as ${c.role} (${locsText(c.locs)})`,c.locs.length===1?c.locs[0]:null);
     L.view='pick';L.found=null;L.code='';signIn(m,'');
-    if(m.role!=='employee'){M.toast='Welcome, '+nm.split(' ')[0]+'. You manage '+locsText(m.locs)+'.';renderMBody();}else ptoast('Welcome, '+nm.split(' ')[0]+'! Tap Scan to report your first product.');}
+    if(m.role!=='employee')mtoast('Welcome, '+nm.split(' ')[0]+'. You manage '+locsText(m.locs)+'.');else ptoast('Welcome, '+nm.split(' ')[0]+'. Tap Scan to report your first product.');}
 });
 $('login').addEventListener('input',e=>{const t=e.target;if(t.dataset.lf)L.f[t.dataset.lf]=t.value;else if(t.dataset.lj)L.j[t.dataset.lj]=t.value;else if(t.id==='j-code')L.code=t.value;});
+$('login').addEventListener('change',e=>{if(e.target.id==='other'&&e.target.value!=='')signIn(TEAM[+e.target.value],'');});
 $('login').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='j-code'){e.preventDefault();document.querySelector('[data-joincheck]').click();}});
 
 /* ---------- Employee app ---------- */
 const SHOTS=[
-{id:'raz',label:'RAZ box',sub:'barcode',band:'high',cands:['p1'],why:'High confidence · barcode matched your catalog',
- read:[['Brand','RAZ',99],['Product line','TN9000',97],['Flavor','Blue Razz Ice',93],['Strength','5%',88],['Barcode','Detected',100]]},
-{id:'raw',label:'RAW pack',sub:'angled',band:'medium',cands:['p4','p5','p6'],match:[86,71,54],why:'Medium confidence · read “RAW 1¼” on the label',
- read:[['Brand','RAW',96],['Size','1¼',81],['Paper type','Not visible',0],['Barcode','Not visible',0]]},
-{id:'empty',label:'Empty slot',sub:'price tag',band:'medium',cands:['p2','p1'],match:[90,62],empty:true,why:'Empty display detected · read the shelf tag',
- read:[['Brand','RAZ',74],['Flavor','Watermelon Ice',90],['Display','Empty',95]]},
+{id:'raz',label:'RAZ box',sub:'barcode',band:'high',cands:['p1'],why:'Barcode matched your catalog',read:[['Brand','RAZ',99],['Product line','TN9000',97],['Flavor','Blue Razz Ice',93],['Strength','5%',88],['Barcode','Detected',100]]},
+{id:'raw',label:'RAW pack',sub:'angled',band:'medium',cands:['p4','p5','p6'],match:[86,71,54],why:'Read “RAW 1¼” on the label',read:[['Brand','RAW',96],['Size','1¼',81],['Paper type','Not visible',0],['Barcode','Not visible',0]]},
+{id:'empty',label:'Empty slot',sub:'shelf tag',band:'medium',cands:['p2','p1'],match:[90,62],empty:true,why:'Empty display · read the shelf tag',read:[['Brand','RAZ',74],['Flavor','Watermelon Ice',90],['Display','Empty',95]]},
 {id:'new',label:'New flavor',sub:'not listed',band:'new',cands:[],fill:{brand:'RAZ',name:'TN9000',variant:'Cherry Lime',size:'9000 puffs',strength:'5%',category:'Disposables'},conf:{brand:98,name:96,variant:91,size:84,strength:88,category:95}},
 {id:'glass',label:'Glass',sub:'no label',band:'low',cands:[],fill:{brand:'House',name:'Glass Bubbler',variant:'Green',size:'6 in',strength:'',category:'Glass'},conf:{brand:0,name:82,variant:90,size:64,strength:0,category:97}}];
 const E={tab:'home',screen:'home',shot:'raz',photo:null,chosen:null,status:null,note:'',query:'',lowNote:'',origin:null,last:null,offline:false,queue:[],loc:'Main St',np:{brand:'',name:'',variant:'',size:'',strength:'',category:'Glass'},aiFill:false,npConf:{},step:0,sel:null,toast:'',showRead:false,preNote:''};
 const ME=()=>CUR.name;
 const go=p=>{Object.assign(E,p);renderE();};
 let tTimer;const ptoast=msg=>{E.toast=msg;renderE();clearTimeout(tTimer);tTimer=setTimeout(()=>{E.toast='';if(CUR&&CUR.role==='employee')renderE();},2600);};
-const camIcon='<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg>';
 const ART={
-raz:'<div style="width:140px;height:190px;border-radius:14px;background:#2B5CE6;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff"><b class="disp" style="font-size:30px">RAZ</b><span style="font-size:12px">TN9000 · Blue Razz Ice</span><span style="height:28px;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 5px,#fff 5px 6px,transparent 6px 9px)"></span></div><span style="position:absolute;bottom:34px;font-size:13px;font-weight:600;background:#15803D;color:#fff;padding:6px 12px;border-radius:999px;z-index:2">Barcode detected</span>',
-raw:'<div class="disp" style="width:190px;height:106px;border-radius:8px;background:#F2E6D0;color:#6B4A1E;transform:rotate(-12deg);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700">RAW <span style="font-size:16px;margin-left:8px">1¼</span></div>',
-empty:'<div style="width:200px;height:170px;border:3px solid #8A9099;border-top:0;border-radius:0 0 12px 12px;position:relative"><span style="position:absolute;left:-3px;right:-3px;bottom:-34px;background:#F5F5F2;color:#15171A;font-size:12px;font-weight:600;padding:6px;border-radius:4px;text-align:center">TN9000 Watermelon Ice</span></div>',
-new:'<div style="width:140px;height:190px;border-radius:14px;background:#B91C1C;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff"><b class="disp" style="font-size:30px">RAZ</b><span style="font-size:12px">TN9000 · Cherry Lime · 5%</span><span style="font-size:11px;opacity:.85">9000 puffs</span></div><span style="position:absolute;bottom:34px;font-size:13px;font-weight:600;background:#B45309;color:#fff;padding:6px 12px;border-radius:999px;z-index:2">Not in your catalog yet</span>',
-glass:'<svg width="110" height="190" viewBox="0 0 60 100" fill="none" stroke="#B9D4E8" stroke-width="2" aria-hidden="true"><path d="M24 4h12v40l12 22a14 14 0 0 1-12 22H24a14 14 0 0 1-12-22l12-22z"/><path d="M40 58l14-10"/></svg>'};
+raz:'<div style="width:132px;height:184px;border-radius:16px;background:linear-gradient(160deg,#3563F0,#1F3FB8);padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;box-shadow:0 20px 40px rgba(0,0,0,.5)"><b style="font-size:28px;letter-spacing:-.03em">RAZ</b><span style="font-size:11px;opacity:.9">TN9000<br>Blue Razz Ice · 5%</span><span style="height:26px;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 5px,#fff 5px 6px,transparent 6px 9px);border-radius:2px"></span></div>',
+raw:'<div style="width:184px;height:100px;border-radius:8px;background:#EFE3CC;color:#5B3E16;transform:rotate(-11deg);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;letter-spacing:-.02em;box-shadow:0 20px 40px rgba(0,0,0,.5)">RAW <span style="font-size:15px;margin-left:8px">1¼</span></div>',
+empty:'<div style="width:190px;height:150px;border:2px solid #4A4A52;border-top:0;border-radius:0 0 12px 12px;position:relative"><span style="position:absolute;left:-2px;right:-2px;bottom:-30px;background:#EDEDEF;color:#111;font-size:11px;font-weight:600;padding:5px;border-radius:4px;text-align:center">TN9000 Watermelon Ice</span></div>',
+new:'<div style="width:132px;height:184px;border-radius:16px;background:linear-gradient(160deg,#D63A3A,#8E1C1C);padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;box-shadow:0 20px 40px rgba(0,0,0,.5)"><b style="font-size:28px;letter-spacing:-.03em">RAZ</b><span style="font-size:11px;opacity:.9">TN9000<br>Cherry Lime · 5%</span><span style="font-size:10px;opacity:.75">9000 puffs</span></div>',
+glass:'<svg width="104" height="180" viewBox="0 0 60 100" fill="none" stroke="#9FC7E0" stroke-width="1.6" aria-hidden="true"><path d="M24 4h12v40l12 22a14 14 0 0 1-12 22H24a14 14 0 0 1-12-22l12-22z"/><path d="M40 58l14-10"/></svg>'};
+const HINT={raz:'Barcode detected',new:'Not in your catalog yet',empty:'Empty display'};
 const shot=()=>SHOTS.find(s=>s.id===E.shot);
 function resultsHTML(){
   const q=E.query.trim().toLowerCase();
   const list=CAT.filter(p=>p.active&&(!q||(p.brand+' '+p.name+' '+p.variant+' '+p.category).toLowerCase().includes(q)));
-  return list.length?list.map(p=>`<button class="pick" data-search="${p.id}"><span><span class="t" style="display:block">${esc(pn(p))}</span><span class="s" style="display:block">${esc(pl(p))} · ${esc(p.category)}</span></span></button>`).join(''):'<div class="s" style="padding:12px">No match. Add it as a new product below.</div>';
+  return list.length?list.map(p=>`<button class="prow" data-search="${p.id}"><span><span class="n" style="display:block">${esc(pn(p))}</span><span class="d" style="display:block">${esc(pl(p))}</span></span><span class="d">${esc(p.category)}</span></button>`).join(''):'<div class="d" style="padding:14px 0;color:var(--pm)">No match.</div>';
 }
 const myLive=()=>REP.flatMap(r=>r.subs.filter(s=>s.who===ME()).map(s=>({r,s}))).sort((a,b)=>ord(b.s)-ord(a.s));
-function homeHead(){
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><label class="s" style="display:flex;align-items:center;gap:6px;margin:0">${esc(SET.name)} ·${CUR.locs.length>1?`<select id="e-loc" aria-label="Store location" style="border:0;background:none;font-size:13px;color:var(--bluefg);font-weight:600;padding:0">${CUR.locs.map(l=>`<option ${E.loc===l?'selected':''}>${l}</option>`).join('')}</select>`:` ${E.loc}`}</label><div class="disp" style="font-size:24px">Hi, ${CUR.name.split(' ')[0]}</div></div><span class="av av-employee" style="width:44px;height:44px;border-radius:22px">${initials(CUR.name)}</span></div>
-  ${E.offline?`<div class="banner b-off">No signal. ${E.queue.length} report${E.queue.length===1?'':'s'} saved on this phone and will send automatically.</div>`:''}`;
-}
-const icon=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
-function navHTML(){return `<div class="nav">${[['home','Home','<path d="M3 11l9-7 9 7v9H5z"/>'],['history','My reports','<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],['profile','Profile','<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>']].map(t=>`<button data-tab="${t[0]}" ${E.tab===t[0]?'aria-current="page"':''}>${icon(t[2])}${t[1]}</button>`).join('')}</div>`;}
+const back=(act,label)=>`<button class="pback" data-act="${act}">${ic('back')}${label||'Back'}</button>`;
+function navHTML(){return `<nav class="pnav">${[['home','Home','home'],['history','Reports','list'],['profile','Profile','user']].map(t=>`<button data-tab="${t[0]}" ${E.tab===t[0]?'aria-current="page"':''}>${ic(t[2])}${t[1]}</button>`).join('')}</nav>`;}
+const hi=()=>{const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening';};
 function renderE(){
   if(!CUR||CUR.role!=='employee')return;
-  const sh=shot(), c=P(E.chosen); let h='';
+  const sh=shot(),c=P(E.chosen);let h='';
   if(E.screen==='home'&&E.tab==='home'){
     const mine=myLive().filter(x=>x.s.day===0);
-    h=`<div class="scr">${homeHead()}
-    <button class="scan" data-act="camera">${camIcon}<span class="disp" style="font-size:26px">Scan a product</span><span style="font-size:15px;color:#DCE6FF">Running low or sold out? Snap it.</span></button>
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><b>Sent today</b><span class="s">${mine.length+E.queue.length} reports</span></div>
-    ${E.queue.map(q=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-style:dashed"><div><div class="t">${esc(pn(P(q.pid)))}</div><div class="s">${esc(pl(P(q.pid)))} · waiting for signal</div></div>${pill(q.sub.status)}</div>`).join('')}
-    ${mine.slice(0,4).map(x=>`<button class="pick" data-hist="${x.r.id}|${x.s.min}|${x.s.day}"><span><span class="t" style="display:block">${esc(pn(P(x.r.pid)))}</span><span class="s" style="display:block">${esc(P(x.r.pid).variant)} · ${fmtMin(x.s.min)}</span></span>${pill(x.s.status)}</button>`).join('')}
-    <div class="card switch"><span><b style="font-size:14px">Demo: simulate no signal</b><span class="s" style="display:block">Reports queue on the phone, then send</span></span><button class="tog" role="switch" aria-checked="${E.offline}" aria-label="Simulate no signal" data-act="offline"></button></div>
-    </div>${navHTML()}`;
+    h=`<div class="ps"><div class="ph"><span class="loc">${esc(SET.name)} · ${CUR.locs.length>1?`<select id="e-loc" aria-label="Store">${CUR.locs.map(l=>`<option ${E.loc===l?'selected':''}>${esc(l)}</option>`).join('')}</select>`:esc(E.loc)}</span><span class="av" style="background:#1C1C1F;color:#F4F4F5">${initials(CUR.name)}</span></div>
+    <div class="pt">${hi()},<br>${esc(CUR.name.split(' ')[0])}</div>
+    ${E.offline?`<div class="pbanner">No signal. ${E.queue.length} report${E.queue.length===1?'':'s'} will send when you're back online.</div>`:''}
+    <button class="scanbtn" data-act="camera">${ic('scan')}<b>Scan a product</b><span style="font-size:14px;color:#55555C">Running low or sold out</span></button>
+    <div><div class="plabel">Today</div><div class="plist">
+    ${E.queue.map(q=>`<div class="prow"><span><span class="n" style="display:block">${esc(pn(P(q.pid)))}</span><span class="d">${esc(P(q.pid).variant)} · waiting for signal</span></span>${pill(q.sub.status)}</div>`).join('')}
+    ${mine.slice(0,5).map(x=>`<button class="prow" data-hist="${x.r.id}|${x.s.min}|${x.s.day}"><span><span class="n" style="display:block">${esc(pn(P(x.r.pid)))}</span><span class="d">${esc(P(x.r.pid).variant)} · ${fmtMin(x.s.min)}</span></span>${pill(x.s.status)}</button>`).join('')}
+    ${!mine.length&&!E.queue.length?'<div class="d" style="padding:14px 0;color:var(--pm)">Nothing reported yet today.</div>':''}</div></div></div>${navHTML()}`;
   } else if(E.screen==='home'&&E.tab==='history'){
-    const all=myLive();
-    const g=[['Today',all.filter(x=>x.s.day===0)],['Earlier',all.filter(x=>x.s.day>0)]];
-    h=`<div class="scr"><div class="disp" style="font-size:24px">My reports</div><div class="s">Only reports you sent. Tap one to fix today's status or report it again.</div>
-    ${g.map(([t,l])=>l.length?`<b style="font-size:14px;margin-top:4px">${t}</b>`+l.map(x=>`<button class="pick" data-hist="${x.r.id}|${x.s.min}|${x.s.day}"><span><span class="t" style="display:block">${esc(pn(P(x.r.pid)))}</span><span class="s" style="display:block">${esc(P(x.r.pid).variant)} · ${x.r.loc} · ${when(x.s.day,x.s.min)}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${pill(x.s.status)}${statePill(x.r.state)}</span></button>`).join(''):'').join('')}
-    </div>${navHTML()}`;
+    const all=myLive(),g=[['Today',all.filter(x=>x.s.day===0)],['Earlier',all.filter(x=>x.s.day>0)]];
+    h=`<div class="ps"><div class="pt">My reports</div>
+    ${g.map(([t,l])=>l.length?`<div><div class="plabel">${t}</div><div class="plist">${l.map(x=>`<button class="prow" data-hist="${x.r.id}|${x.s.min}|${x.s.day}"><span><span class="n" style="display:block">${esc(pn(P(x.r.pid)))}</span><span class="d">${esc(P(x.r.pid).variant)} · ${esc(x.r.loc)} · ${when(x.s.day,x.s.min)}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${pill(x.s.status)}${x.r.state!=='open'?`<span class="d">${{ordered:'Ordered',restocked:'Restocked',dismissed:'Closed'}[x.r.state]}</span>`:''}</span></button>`).join('')}</div></div>`:'').join('')}</div>${navHTML()}`;
   } else if(E.screen==='home'&&E.tab==='profile'){
     const mgrs=[...new Set(CUR.locs.flatMap(managerOf))];
-    const can=['Scan products and send reports','Pick the right product when the AI isn\'t sure','Scan a new product and let the AI add it to the catalog','See and fix your own reports from today'];
-    const cant=['Other people\'s reports or names','Marking items ordered or restocked','Exports, catalog edits, team or settings'];
-    h=`<div class="scr"><div style="display:flex;align-items:center;gap:14px"><span class="av av-employee" style="width:60px;height:60px;border-radius:30px;font-size:20px">${initials(CUR.name)}</span><div><div class="disp" style="font-size:24px">${CUR.name}</div><span class="role r-employee">Employee</span></div></div>
-    <div class="card"><div class="s" style="margin:0">Business</div><div class="t">${esc(SET.name)}</div><div class="s">Your stores</div><div class="t">${CUR.locs.join(', ')}</div><div class="s">Your manager</div><div class="t">${mgrs.length?mgrs.join(', '):'Owner'}</div><div class="s">Reports sent this week</div><div class="t">${myLive().filter(x=>x.s.day<=6).length}</div></div>
-    <div class="card"><b style="font-size:14px">You can</b>${can.map(x=>`<div style="display:flex;gap:8px;font-size:14px;margin-top:6px"><span class="yes">✓</span>${x}</div>`).join('')}<b style="font-size:14px;display:block;margin-top:12px">Your manager handles</b>${cant.map(x=>`<div style="display:flex;gap:8px;font-size:14px;margin-top:6px;color:var(--mut)"><span>–</span>${x}</div>`).join('')}</div>
-    <button class="ghost" data-switch>Sign out</button></div>${navHTML()}`;
-  } else if(E.screen==='camera'){
-    h=`<div class="scr dark"><div style="display:flex;justify-content:space-between;align-items:center"><button class="link" style="color:#fff" data-act="home">Cancel</button><span style="font-size:14px;color:#C9CCD1">One product per photo</span><span style="width:50px"></span></div>
-    <div class="vf">${E.shot==='real'&&E.photo?`<img src="${E.photo}" alt="Your photo">`:ART[E.shot]||ART.raz}</div>
-    <div style="font-size:12px;font-weight:600;color:#C9CCD1">Pick a demo photo, then tap the shutter</div>
-    <div class="chips">${SHOTS.map(s=>`<button class="chip ${s.id===E.shot?'on':''}" data-shot="${s.id}">${s.label}<small>${s.sub}</small></button>`).join('')}</div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><button class="ghost sm" style="background:#16181B;color:#fff;border-color:#3A3D43" data-act="file">Use my own photo</button><button class="shutter" data-act="capture" aria-label="Take photo"></button><span style="width:120px"></span></div></div>`;
-  } else if(E.screen==='analyzing'){
-    const st=['Checking for a barcode','Reading the label','Matching your catalog'];
-    h=`<div class="scr"><div class="center"><div class="disp" style="font-size:22px">Identifying product…</div><div class="steps">${st.map((t,i)=>`<div class="${E.step>i?'on':''}"><span class="tick">${E.step>i?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':''}</span>${t}</div>`).join('')}</div></div></div>`;
+    h=`<div class="ps"><div style="display:flex;align-items:center;gap:14px"><span class="av" style="width:56px;height:56px;border-radius:28px;font-size:18px;background:#1C1C1F;color:#F4F4F5">${initials(CUR.name)}</span><div><div style="font-size:22px;font-weight:600">${esc(CUR.name)}</div><div class="d" style="color:var(--pm)">Employee · ${esc(SET.name)}</div></div></div>
+    <div class="pcard"><div class="plist">
+    <div class="prow"><span class="d" style="margin:0">Stores</span><span>${esc(CUR.locs.join(', '))}</span></div>
+    <div class="prow"><span class="d" style="margin:0">Manager</span><span>${esc(mgrs.length?mgrs.join(', '):'Owner')}</span></div>
+    <div class="prow"><span class="d" style="margin:0">Reports this week</span><span>${myLive().filter(x=>x.s.day<=6).length}</span></div></div></div>
+    <div class="pcard" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span><span style="display:block;font-weight:500">Simulate no signal</span><span class="d" style="color:var(--pm);font-size:13px">Demo: reports wait on the phone</span></span><button class="tog" role="switch" aria-checked="${E.offline}" aria-label="Simulate no signal" data-act="offline"></button></div>
+    <div class="pbanner">You can scan, report, add new products with AI, and fix your own reports from today. Your manager handles ordering, exports and the team.</div>
+    <div style="flex:1"></div><button class="pbtn2" data-switch>Sign out</button></div>${navHTML()}`;
+  } else if(E.screen==='camera'||E.screen==='analyzing'){
+    const an=E.screen==='analyzing',st=['Checking for a barcode','Reading the label','Matching your catalog'];
+    h=`<div class="cam"><div class="vf">${E.shot==='real'&&E.photo?`<img src="${E.photo}" alt="Your photo">`:ART[E.shot]||ART.raz}<i class="br a"></i><i class="br b"></i><i class="br c"></i><i class="br d"></i>
+    <div class="camtop"><button data-act="home" style="min-height:44px">Cancel</button><span style="color:#C9C9CE;font-size:13px">One product per photo</span><span style="width:44px"></span></div>
+    ${!an&&HINT[E.shot]?`<span class="hint">${HINT[E.shot]}</span>`:''}
+    ${an?`<div style="position:absolute;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:4"><b style="font-size:20px" class="pulse">Identifying…</b><div class="steps">${st.map((t,i)=>`<div class="${E.step>i?'on':''}"><span class="tk">${E.step>i?ic('check'):''}</span>${t}</div>`).join('')}</div></div>`:''}</div>
+    ${an?'':`<div class="shots" role="group" aria-label="Demo photos">${SHOTS.map(s=>`<button class="${s.id===E.shot?'on':''}" data-shot="${s.id}" aria-pressed="${s.id===E.shot}">${s.label}<br><span style="opacity:.7">${s.sub}</span></button>`).join('')}</div>
+    <div class="camctl"><button class="round" data-act="file" aria-label="Use my own photo">${ic('image')}</button><button class="shutter" data-act="capture" aria-label="Take photo"><span></span></button><span style="width:48px"></span></div>`}</div>`;
   } else if(E.screen==='result'){
-    const readHTML=`<button class="link" data-act="read">${E.showRead?'Hide':'Show'} what the AI read</button>${E.showRead?`<div class="card" style="display:flex;flex-direction:column;gap:8px">${sh.read.map(r=>`<div class="conf"><span class="s" style="margin:0">${r[0]}</span><span><b style="font-size:13px">${r[1]}</b><div class="bar"><i style="width:${r[2]}%;background:${r[2]>=85?'#15803D':r[2]>=60?'#D97706':'#9AA3B2'}"></i></div></span><span class="s" style="margin:0;text-align:right">${r[2]?r[2]+'%':'—'}</span></div>`).join('')}<div class="s">Fields it couldn't read stay blank instead of being guessed.</div></div>`:''}`;
-    const head=`<button class="link" data-act="camera">← Retake</button><div><div class="disp" style="font-size:26px">${sh.band==='high'?'Is this it?':'Which one is it?'}</div><div class="s" style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="dot" style="background:${sh.band==='high'?'#15803D':'#D97706'}"></span>${sh.why}</div></div>`;
-    if(sh.band==='high'){
-      const t=P(sh.cands[0]);const f=[['Brand',t.brand],['Product',t.name],['Flavor',t.variant],['Size',t.size],['Strength',t.strength||'—'],['Category',t.category]];
-      h=`<div class="scr">${head}<div class="card" style="border:2px solid var(--blue);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${f.map(x=>`<div><div class="s">${x[0]}</div><div class="t">${esc(x[1])}</div></div>`).join('')}</div>${readHTML}<div style="flex:1"></div><button class="btn" data-cand="0">Yes, that's it</button><button class="ghost" data-act="notright">Not right</button></div>`;
+    const read=`<button class="pback" style="color:var(--pi)" data-act="read">${E.showRead?'Hide':'See'} what the AI read</button>${E.showRead?`<div class="pcard" style="display:flex;flex-direction:column;gap:10px">${sh.read.map(r=>`<div class="conf"><span style="color:var(--pm)">${r[0]}</span><span><span style="display:block;margin-bottom:4px">${r[1]}</span><span class="bar" style="display:block"><i style="width:${r[2]}%;opacity:${r[2]>=85?1:r[2]>=60?.6:.3}"></i></span></span><span style="text-align:right;color:var(--pm)">${r[2]?r[2]+'%':'—'}</span></div>`).join('')}<div class="d" style="color:var(--pm);font-size:12px">Anything it can't read stays blank. It never guesses.</div></div>`:''}`;
+    const head=`${back('camera','Retake')}<div><div class="pt">${sh.band==='high'?'Is this it?':'Which one?'}</div><div class="d" style="color:var(--pm);font-size:13px;margin-top:8px;display:flex;align-items:center;gap:8px"><span style="width:7px;height:7px;border-radius:4px;background:${sh.band==='high'?'var(--ok)':'var(--low)'}"></span>${sh.band==='high'?'High confidence':'Medium confidence'} · ${sh.why}</div></div>`;
+    if(sh.band==='high'){const t=P(sh.cands[0]);
+      h=`<div class="ps">${head}<div class="pcard"><div style="font-size:20px;font-weight:600">${esc(pn(t))}</div><div style="color:var(--pm);margin:2px 0 16px">${esc(t.variant)}</div><div class="spec">${[['Size',t.size],['Strength',t.strength||'—'],['Category',t.category],['Brand',t.brand]].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div></div>${read}<div style="flex:1"></div><button class="pbtn" data-cand="0">Yes, that's it</button><button class="pbtn2" data-act="notright">Not right</button></div>`;
     } else {
-      h=`<div class="scr">${head}${sh.cands.map((id,i)=>{const p=P(id);return `<button class="pick" data-cand="${i}"><span><span class="t" style="display:block">${esc(pn(p))}</span><span class="s" style="display:block">${esc(pl(p))}</span></span><span class="s" style="text-align:right">${sh.match[i]}% match</span></button>`}).join('')}${readHTML}<div style="flex:1"></div><button class="ghost" data-act="notright">Something else</button></div>`;
+      h=`<div class="ps">${head}<div style="display:flex;flex-direction:column;gap:8px">${sh.cands.map((id,i)=>{const p=P(id);return `<button class="opt" data-cand="${i}"><span style="flex:1"><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.variant)}</span><span style="display:block;font-size:13px;color:var(--pm)">${esc([p.size,p.strength].filter(Boolean).join(' · '))}</span></span><span class="mono" style="font-size:13px;color:var(--pm)">${sh.match[i]}%</span></button>`}).join('')}</div>${read}<div style="flex:1"></div><button class="pbtn2" data-act="notright">Something else</button></div>`;
     }
   } else if(E.screen==='search'){
-    h=`<div class="scr"><button class="link" data-act="camera">← Retake photo</button>${E.lowNote?`<div class="banner b-warn">${E.lowNote}</div>`:''}
-    ${E.photo&&E.shot==='real'?`<div class="thumb" style="width:100%;height:120px"><img src="${E.photo}" alt="Your photo"></div>`:''}
-    <label class="field">Search catalog<input id="e-q" value="${esc(E.query)}" placeholder="Brand, product or flavor"></label>
-    <div id="e-res" style="display:flex;flex-direction:column;gap:8px">${resultsHTML()}</div>
-    <button class="ghost" style="border:1px dashed var(--blue);background:var(--bluebg);color:var(--bluefg);font-weight:600" data-act="new">${sh&&sh.fill&&E.shot!=='real'?'Not listed? Let the AI add it from this photo':'+ Add new product'}</button></div>`;
+    h=`<div class="ps">${back('camera','Retake')}<div class="pt">Find the product</div>${E.lowNote?`<div class="pbanner">${E.lowNote}</div>`:''}
+    ${E.photo&&E.shot==='real'?`<div style="height:110px;border-radius:14px;overflow:hidden"><img src="${E.photo}" alt="Your photo" style="width:100%;height:100%;object-fit:cover"></div>`:''}
+    <input class="pin" id="e-q" value="${esc(E.query)}" placeholder="Search brand, product or flavor" aria-label="Search catalog">
+    <div class="plist" id="e-res">${resultsHTML()}</div>
+    <button class="pbtn" data-act="new">${sh&&sh.fill&&E.shot!=='real'?'Not listed? Add it with AI':'Add a new product'}</button></div>`;
   } else if(E.screen==='new'){
-    const F=[['brand','Brand','e.g. House brand'],['name','Product','e.g. Glass Water Pipe'],['variant','Flavor, color or style','e.g. Clear'],['size','Size','e.g. 9000 puffs, 8 in'],['strength','Strength','e.g. 5%']];
-    const cf=k=>{const v=E.npConf[k];if(!E.aiFill)return '';return v?`<span style="color:${v>=85?'#15803D':v>=60?'#B45309':'var(--mut)'};font-weight:600">AI ${v}%</span>`:`<span>${E.np[k]?'not printed, store default':'not printed'}</span>`;};
-    h=`<div class="scr"><button class="link" data-act="${E.aiFill&&E.shot==='new'?'camera':'search'}">← Back</button><div class="disp" style="font-size:24px">${E.aiFill?'New product found':'New product'}</div>
-    ${E.aiFill?'<div class="banner b-info">This isn\'t in your catalog yet. The AI read the details from your photo. Check them, fix anything that\'s off, then add it.</div>':'<div class="s">Type the details. Your manager can edit them later.</div>'}
-    ${F.map(f=>`<label class="field"><span style="display:flex;justify-content:space-between;gap:8px">${f[1]}${cf(f[0])}</span><input data-np="${f[0]}" value="${esc(E.np[f[0]])}" placeholder="${f[2]}"></label>`).join('')}
-    <label class="field"><span style="display:flex;justify-content:space-between;gap:8px">Category${cf('category')}</span><select data-np="category">${CATS.map(c=>`<option ${E.np.category===c?'selected':''}>${c}</option>`).join('')}</select></label>
-    <div class="s" id="np-err" style="color:#B42318"></div><div style="flex:1"></div><button class="btn" data-act="savenew">${E.aiFill?'Add to catalog and continue':'Save and continue'}</button></div>`;
+    const F=[['brand','Brand'],['name','Product'],['variant','Flavor, color or style'],['size','Size'],['strength','Strength']];
+    const cf=k=>{if(!E.aiFill)return '';const v=E.npConf[k];return `<span class="mono" style="font-size:11px;color:${v>=85?'#86EFAC':v>=60?'#FCD34D':'var(--pm)'}">${v?'AI '+v+'%':E.np[k]?'store default':'not printed'}</span>`;};
+    h=`<div class="ps">${back(E.aiFill&&E.shot==='new'?'camera':'search')}<div><div class="pt">${E.aiFill?'New product found':'New product'}</div><div style="color:var(--pm);font-size:14px;margin-top:8px">${E.aiFill?"It's not in your catalog yet. The AI filled this in from your photo. Check it, then add it.":'Type the details. Your manager can edit them later.'}</div></div>
+    ${F.map(f=>`<label class="pfld"><span style="display:flex;justify-content:space-between;gap:8px">${f[1]}${cf(f[0])}</span><input class="pin" data-np="${f[0]}" value="${esc(E.np[f[0]])}"></label>`).join('')}
+    <label class="pfld"><span style="display:flex;justify-content:space-between;gap:8px">Category${cf('category')}</span><select class="pin" data-np="category">${CATS.map(x=>`<option ${E.np.category===x?'selected':''}>${x}</option>`).join('')}</select></label>
+    <div id="np-err" style="color:#FCA5A5;font-size:13px"></div><button class="pbtn" data-act="savenew">${E.aiFill?'Add to catalog':'Save'}</button></div>`;
   } else if(E.screen==='status'){
-    const r=openFor(E.chosen,E.loc), n=r?r.subs.length:0;
-    h=`<div class="scr"><button class="link" data-act="search">← Change product</button><div class="card"><div class="t">${esc(pn(c))}</div><div class="s">${esc(pl(c))} · ${E.loc}</div>${n?`<div style="font-size:13px;color:var(--bluefg);margin-top:8px;font-weight:500">Already reported ${n}× ${r.state==='ordered'?'and marked ordered':'today'}. Yours will be added to it.</div>`:''}</div>
-    ${E.preNote?`<div class="banner b-info">${E.preNote}</div>`:''}
-    <b>What's the situation?</b>
-    ${Object.keys(ST).map(k=>`<button class="pick ${E.status===k?'on':''}" data-status="${k}" style="justify-content:flex-start"><span class="dot d-${k}"></span><span><span class="t" style="display:block">${ST[k].label}</span><span class="s" style="display:block">${ST[k].sub}</span></span></button>`).join('')}
-    <input class="in" id="e-note" value="${esc(E.note)}" placeholder="Note for your manager (optional)" aria-label="Note">
-    <div style="flex:1"></div><button class="btn" data-act="submit" ${E.status?'':'disabled'}>Submit report</button></div>`;
+    const r=openFor(E.chosen,E.loc),n=r?r.subs.length:0;
+    h=`<div class="ps">${back('search','Change product')}<div><div class="pt" style="font-size:24px">${esc(pn(c))}</div><div style="color:var(--pm);margin-top:4px">${esc(pl(c))} · ${esc(E.loc)}</div></div>
+    ${n?`<div class="pbanner">Already reported ${n}× ${r.state==='ordered'?'and marked ordered':'today'}. Yours gets added to it.</div>`:''}
+    ${E.preNote?`<div class="pbanner">${E.preNote}</div>`:''}
+    <div style="display:flex;flex-direction:column;gap:8px">${Object.keys(ST).map(k=>`<button class="opt ${E.status===k?'on':''}" data-status="${k}" aria-pressed="${E.status===k}"><span class="st st-${k}"><i></i></span><span><span style="display:block;font-weight:500">${ST[k].label}</span><span style="display:block;font-size:13px;color:var(--pm)">${ST[k].sub}</span></span></button>`).join('')}</div>
+    <input class="pin" id="e-note" value="${esc(E.note)}" placeholder="Add a note (optional)" aria-label="Note">
+    <div style="flex:1"></div><button class="pbtn" data-act="submit" ${E.status?'':'disabled'}>Send report</button></div>`;
   } else if(E.screen==='done'){
     const l=E.last;
-    h=`<div class="scr"><div class="center"><div style="width:72px;height:72px;border-radius:36px;background:${l.queued?'var(--soft)':'#DCFCE7'};display:flex;align-items:center;justify-content:center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${l.queued?'#5B6068':'#15803D'}" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <div class="disp" style="font-size:26px">${l.queued?'Saved on your phone':'Report sent'}</div><div class="s" style="font-size:15px">${l.queued?'It will send as soon as you have signal.':l.prev>0?'Added to the existing report · '+(l.prev+1)+' reports so far':'New report created for your manager'}</div>
-    <div class="card" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="t">${esc(pn(c))}</div><div class="s">${esc(pl(c))}</div></div>${pill(l.status)}</div></div>
-    <button class="btn" data-act="camera">Scan another</button><button class="ghost" data-act="home">Done</button></div>`;
+    h=`<div class="ps"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center"><div style="width:64px;height:64px;border-radius:32px;background:#F4F4F5;color:#0B0B0D;display:flex;align-items:center;justify-content:center">${ic('check')}</div>
+    <div class="pt">${l.queued?'Saved':'Sent'}</div><div style="color:var(--pm)">${l.queued?"It'll send when you're back online.":l.prev>0?'Added to the existing report · '+(l.prev+1)+' reports so far':'Your manager will see it right away.'}</div>
+    <div class="pcard" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span><span style="display:block;font-weight:500">${esc(pn(c))}</span><span style="font-size:13px;color:var(--pm)">${esc(c.variant)}</span></span>${pill(l.status)}</div></div>
+    <button class="pbtn" data-act="camera">Scan another</button><button class="pbtn2" data-act="home">Done</button></div>`;
   }
   if(E.sel){
-    const [rid,min,day]=E.sel.split('|'), r=REP.find(x=>x.id===rid), s=r.subs.find(x=>x.min===+min&&x.day===+day&&x.who===ME()), p=P(r.pid), canEdit=isLive(r)&&s.day===0;
-    h+=`<div class="sheet" data-act="closesheet"><div role="dialog" aria-label="Report details"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="t" style="font-size:18px">${esc(pn(p))}</div><div class="s">${esc(pl(p))} · ${r.loc}</div></div>${statePill(r.state)}</div>
-    <div class="s" style="margin:0">You reported it ${when(s.day,s.min)}.${r.subs.length>1?' '+(r.subs.length-1)+' other report'+(r.subs.length===2?'':'s')+' on this item.':''}</div>
-    ${canEdit?`<b style="font-size:14px">Change your status</b>${Object.keys(ST).map(k=>`<button class="pick ${s.status===k?'on':''}" data-fix="${k}" style="justify-content:flex-start;padding:10px 14px"><span class="dot d-${k}"></span><span class="t">${ST[k].label}</span></button>`).join('')}`:`<div class="banner b-info">${isLive(r)?'Only today\'s reports can be changed.':'Your manager closed this report.'}</div>`}
-    <button class="btn" data-again="${r.pid}|${r.loc}">Report it again</button><button class="ghost" data-act="closesheet">Close</button></div></div>`;
+    const[rid,min,day]=E.sel.split('|'),r=REP.find(x=>x.id===rid),s=r.subs.find(x=>x.min===+min&&x.day===+day&&x.who===ME()),p=P(r.pid),canEdit=isLive(r)&&s.day===0;
+    h+=`<div class="sheet" data-act="closesheet"><div role="dialog" aria-label="Report details"><span class="grab"></span><div><div style="font-size:20px;font-weight:600">${esc(pn(p))}</div><div style="color:var(--pm);font-size:14px">${esc(pl(p))} · ${esc(r.loc)}</div></div>
+    <div style="color:var(--pm);font-size:13px">You reported it ${when(s.day,s.min).toLowerCase()}.${r.subs.length>1?' '+(r.subs.length-1)+' other report'+(r.subs.length===2?'':'s')+' on this item.':''} ${r.state!=='open'?'Status: '+r.state+'.':''}</div>
+    ${canEdit?`<div style="display:flex;flex-direction:column;gap:6px">${Object.keys(ST).map(k=>`<button class="opt ${s.status===k?'on':''}" data-fix="${k}" style="padding:12px 14px"><span class="st st-${k}"><i></i></span><span style="font-weight:500">${ST[k].label}</span></button>`).join('')}</div>`:`<div class="pbanner">${isLive(r)?"Only today's reports can be changed.":'Your manager closed this report.'}</div>`}
+    <button class="pbtn" data-again="${r.pid}|${r.loc}">Report it again</button><button class="pbtn2" data-act="closesheet">Close</button></div></div>`;
   }
-  if(E.toast) h+=`<div class="ptoast" role="status">${esc(E.toast)}</div>`;
+  if(E.toast)h+=`<div class="ptoast" role="status">${esc(E.toast)}</div>`;
   $('phone').innerHTML=h;
 }
-function choose(pid,ai,sug){
-  const em=E.shot==='empty';
-  go({chosen:pid,origin:{ai,sug},status:em?'display':null,preNote:em?'The AI saw an empty display, so Shelf empty is selected. Check back stock before choosing Store is out.':'',note:'',screen:'status',showRead:false});
-}
+function choose(pid,ai,sug){const em=E.shot==='empty';go({chosen:pid,origin:{ai,sug},status:em?'display':null,preNote:em?'The AI saw an empty display, so Shelf empty is picked. Check back stock before choosing Store is out.':'',note:'',screen:'status',showRead:false});}
 $('phone').addEventListener('click',e=>{
   const b=e.target.closest('button,.sheet');if(!b||'switch' in b.dataset)return;
   const a=b.dataset.act;
@@ -484,7 +521,7 @@ $('phone').addEventListener('click',e=>{
   if(b.dataset.status)return go({status:b.dataset.status});
   if(b.dataset.hist)return go({sel:b.dataset.hist});
   if(b.dataset.fix){const[rid,min,day]=E.sel.split('|');const r=REP.find(x=>x.id===rid);const s=r.subs.find(x=>x.min===+min&&x.day===+day&&x.who===ME());
-    const old=s.status;s.status=b.dataset.fix;calc(r);log(0,nowMin(),ME(),'Reports',`changed status on ${pn(P(r.pid))} ${P(r.pid).variant} from ${ST[old].label.toLowerCase()} to ${ST[s.status].label.toLowerCase()}`,r.loc);E.sel=null;return ptoast('Status updated to '+ST[s.status].label);}
+    const old=s.status;s.status=b.dataset.fix;calc(r);log(0,nowMin(),ME(),'Reports',`changed status on ${pn(P(r.pid))} ${P(r.pid).variant} from ${ST[old].label.toLowerCase()} to ${ST[s.status].label.toLowerCase()}`,r.loc);E.sel=null;return ptoast('Changed to '+ST[s.status].label);}
   if(b.dataset.again){const[pid,loc]=b.dataset.again.split('|');E.sel=null;E.shot=null;return go({chosen:pid,loc:CUR.locs.includes(loc)?loc:E.loc,origin:{ai:null},status:null,preNote:'',note:'',screen:'status'});}
   if(a==='home')return go({screen:'home',tab:'home'});
   if(a==='camera')return go({screen:'camera',shot:E.shot&&E.shot!=='real'?E.shot:'raz',photo:null});
@@ -494,23 +531,23 @@ $('phone').addEventListener('click',e=>{
   if(a==='search')return go({screen:'search',query:''});
   if(a==='new'){const s2=shot();return s2&&s2.fill&&E.shot!=='real'?go({screen:'new',aiFill:true,np:Object.assign({},s2.fill),npConf:s2.conf}):go({screen:'new',aiFill:false,np:{brand:'',name:'',variant:'',size:'',strength:'',category:'Glass'},npConf:{}});}
   if(a==='offline'){
-    if(E.offline&&E.queue.length){const n=E.queue.length;E.queue.forEach(q=>addSub(q.pid,q.loc,Object.assign(q.sub,{min:nowMin()})));E.queue=[];E.offline=false;return ptoast('Signal back. '+n+' saved report'+(n===1?'':'s')+' sent.');}
+    if(E.offline&&E.queue.length){const n=E.queue.length;E.queue.forEach(q=>addSub(q.pid,q.loc,Object.assign(q.sub,{min:nowMin()})));E.queue=[];E.offline=false;return ptoast('Back online. '+n+' report'+(n===1?'':'s')+' sent.');}
     return go({offline:!E.offline});
   }
   if(a==='capture'){
     const sh=shot();go({screen:'analyzing',step:0});
-    [1,2,3].forEach(i=>setTimeout(()=>{if(E.screen==='analyzing')go({step:i});},i*450));
+    [1,2,3].forEach(i=>setTimeout(()=>{if(E.screen==='analyzing')go({step:i});},i*420));
     setTimeout(()=>{if(E.screen!=='analyzing')return;
-      if(E.shot==='real')go({screen:'search',query:'',lowNote:'Demo: the AI isn\'t connected here, so pick the product yourself. In the real app your photo goes to the vision AI.'});
+      if(E.shot==='real')go({screen:'search',query:'',lowNote:"Demo: the AI isn't connected here, so pick the product yourself."});
       else if(sh.band==='new')go({screen:'new',aiFill:true,np:Object.assign({},sh.fill),npConf:sh.conf});
-      else if(sh.band==='low')go({screen:'search',query:'glass',lowNote:'Couldn\'t identify this one. Search your catalog or add it as a new product.'});
+      else if(sh.band==='low')go({screen:'search',query:'glass',lowNote:"Couldn't match this to your catalog. Pick it below, or add it with AI."});
       else go({screen:'result',showRead:false});
-    },1650);return;
+    },1600);return;
   }
   if(a==='savenew'){
     const np=E.np;if(!np.brand.trim()||!np.name.trim()){$('np-err').textContent='Brand and product are required.';return;}
     const dupe=CAT.find(p=>norm(p.brand)===norm(np.brand)&&norm(p.name)===norm(np.name)&&norm(p.variant)===norm(np.variant)&&norm(p.size)===norm(np.size)&&norm(p.strength)===norm(np.strength));
-    if(dupe){$('np-err').textContent='That product already exists: '+pn(dupe)+' '+dupe.variant+'. Pick it from search instead.';return;}
+    if(dupe){$('np-err').textContent='Already in the catalog: '+pn(dupe)+' '+dupe.variant+'. Pick it from search.';return;}
     const id='p'+(CAT.length+1);CAT.push({id,brand:np.brand.trim(),name:np.name.trim(),variant:np.variant.trim(),size:(np.size||'').trim(),strength:(np.strength||'').trim(),category:np.category,barcode:false,active:true,addedBy:ME(),via:E.aiFill?'AI scan':'typed in',review:true});
     log(0,nowMin(),ME(),'Catalog',`added product ${np.brand.trim()} ${np.name.trim()} ${np.variant.trim()} (${E.aiFill?'AI scan':'typed in'})`,E.loc);
     return choose(id,'manual');
@@ -518,123 +555,109 @@ $('phone').addEventListener('click',e=>{
   if(a==='submit'){
     const sub={who:ME(),day:0,min:nowMin(),status:E.status,ai:E.origin.ai,sug:E.origin.sug||null,photo:E.shot==='real'?E.photo:null,note:E.note};
     if(E.offline){E.queue.push({pid:E.chosen,loc:E.loc,sub});return go({last:{status:E.status,queued:true},screen:'done'});}
-    const prev=addSub(E.chosen,E.loc,sub);
-    return go({last:{status:E.status,prev},screen:'done'});
+    const prev=addSub(E.chosen,E.loc,sub);return go({last:{status:E.status,prev},screen:'done'});
   }
 });
-$('phone').addEventListener('input',e=>{const t=e.target;
-  if(t.id==='e-q'){E.query=t.value;$('e-res').innerHTML=resultsHTML();}
-  else if(t.id==='e-note')E.note=t.value;
-  else if(t.dataset.np)E.np[t.dataset.np]=t.value;});
+$('phone').addEventListener('input',e=>{const t=e.target;if(t.id==='e-q'){E.query=t.value;$('e-res').innerHTML=resultsHTML();}else if(t.id==='e-note')E.note=t.value;else if(t.dataset.np)E.np[t.dataset.np]=t.value;});
 $('phone').addEventListener('change',e=>{if(e.target.id==='e-loc'){E.loc=e.target.value;renderE();}else if(e.target.dataset.np)E.np[e.target.dataset.np]=e.target.value;});
 $('e-file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>go({photo:rd.result,shot:'real'});rd.readAsDataURL(f);e.target.value='';});
 
 /* ---------- Dashboard (manager and owner) ---------- */
-const M={tab:'reports',loc:'all',q:'',status:'all',cat:'all',emp:'all',range:'all',group:'none',showOrdered:true,sel:null,checked:new Set(),toast:'',cq:'',addOpen:false,np:{brand:'',name:'',variant:'',size:'',strength:'',category:'Disposables'},err:'',logType:'All',inv:{for:'',role:'employee',loc:'Main St'},lastCode:null,teamErr:'',dbt:'inventory_reports',dbq:'',newLoc:''};
+const M={tab:'reports',loc:'all',q:'',status:'all',cat:'all',emp:'all',range:'all',group:'none',showOrdered:true,sel:null,checked:new Set(),toast:'',cq:'',np:{brand:'',name:'',variant:'',size:'',strength:'',category:'Disposables'},err:'',logType:'All',inv:{for:'',role:'employee',loc:'Main St'},teamErr:'',dbt:'inventory_reports',dbq:'',newLoc:'',drawer:null,modal:null,pop:false,lastCode:null,aiBusy:false,aiUsed:false,aiNote:''};
 const isOwner=()=>CUR&&CUR.role==='owner';
 const myLocs=()=>isOwner()?LOCS.map(l=>l.name):CUR.locs;
 const inScope=loc=>myLocs().includes(loc)&&(M.loc==='all'||loc===M.loc);
-const TABS={manager:[['today','Today'],['reports','Reports'],['catalog','Catalog'],['team','Team'],['activity','Activity']],
-  owner:[['overview','Overview'],['reports','Reports'],['catalog','Catalog'],['team','Team'],['locations','Locations'],['activity','Activity'],['ai','AI accuracy'],['database','Database'],['settings','Settings']]};
+const NAV={manager:[['today','Today','home'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users'],['activity','Activity','pulse']],
+  owner:[['overview','Overview','grid'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users'],['stores','Stores','store'],['activity','Activity','pulse'],['ai','AI accuracy','spark'],['database','Database','db'],['settings','Settings','gear']]};
 const people=n=>n===1?'1 person':n+' people';
 const rangeOk=r=>M.range==='all'||(M.range==='today'?r.last.day===0:r.last.day<=6);
 const liveM=()=>REP.filter(r=>isLive(r)&&inScope(r.loc));
 const staffIn=()=>TEAM.filter(m=>m.role==='employee'&&m.locs.some(l=>myLocs().includes(l)));
 function shownM(){const q=M.q.trim().toLowerCase();return liveM().filter(r=>(M.showOrdered||r.state==='open')&&rangeOk(r)&&(M.status==='all'||r.status===M.status)&&(M.cat==='all'||P(r.pid).category===M.cat)&&(M.emp==='all'||r.people.includes(M.emp))&&(!q||(pn(P(r.pid))+' '+pl(P(r.pid))).toLowerCase().includes(q))).sort((a,b)=>ST[b.status].rank-ST[a.status].rank||ord(b.last)-ord(a.last));}
-const mtoast=msg=>{M.toast=msg;renderMBody();};
+let mT;const mtoast=msg=>{M.toast=msg;renderLayer();clearTimeout(mT);mT=setTimeout(()=>{M.toast='';renderLayer();},3200);};
 const allSubs=()=>REP.flatMap(r=>r.subs.map(s=>({r,s})));
+const multiLoc=()=>myLocs().length>1&&M.loc==='all';
 function renderM(){
-  const tabs=TABS[CUR.role];if(!tabs.find(t=>t[0]===M.tab))M.tab=tabs[0][0];
-  const locSel=isOwner()?`<label class="s" style="display:flex;align-items:center;gap:8px;margin:0">Location<select class="sel" id="m-loc"><option value="all">All locations</option>${LOCS.map(l=>`<option ${M.loc===l.name?'selected':''}>${l.name}</option>`).join('')}</select></label>`:`<span class="pill p-open" style="font-size:13px">Your store: ${CUR.locs.join(', ')}</span>`;
-  $('mgr').innerHTML=`<div class="mhead"><div class="s" style="margin:0">${esc(SET.name)} · ${isOwner()?'Owner console: every location, every person, every record':'Manager dashboard: '+CUR.locs.join(', ')+' only'}</div>${locSel}</div>
-  <nav class="mtabs">${tabs.map(t=>`<button data-mtab="${t[0]}" ${M.tab===t[0]?'aria-current="page"':''}>${t[1]}</button>`).join('')}</nav><div id="m-body"></div>`;
-  renderMBody();
+  const nav=NAV[CUR.role];if(!nav.find(t=>t[0]===M.tab))M.tab=nav[0][0];
+  const cnt={reports:liveM().filter(r=>r.state==='open').length,catalog:CAT.filter(p=>p.review&&p.active).length||''};
+  $('mgr').innerHTML=`<div class="app"><aside class="side"><div class="biz"><span class="mark">${ic('scan')}</span><span><b>${esc(SET.name)}</b><span class="xs mut">${isOwner()?'Owner':'Manager · '+esc(CUR.locs.join(', '))}</span></span></div>
+  ${isOwner()&&LOCS.length>1?`<div class="locsel"><select class="sel" id="m-loc" aria-label="Store" style="min-height:36px;font-size:13px"><option value="all">All stores</option>${LOCS.map(l=>`<option ${M.loc===l.name?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div>`:''}
+  <nav class="nav">${nav.map(t=>`<button data-mtab="${t[0]}" ${M.tab===t[0]?'aria-current="page"':''}>${ic(t[2])}${t[1]}${cnt[t[0]]?`<span class="cnt">${cnt[t[0]]}</span>`:''}</button>`).join('')}</nav>
+  <div class="foot"><span class="av">${initials(CUR.name)}</span><span style="flex:1;font-size:13px;line-height:1.3"><b style="font-weight:500">${esc(CUR.name)}</b><br><span class="mut">${esc(CUR.email)}</span></span></div></aside>
+  <main class="main" id="m-main"></main></div>`;
+  renderPage();renderLayer();
 }
-function renderMBody(){
-  const t=M.tab,toastH=M.toast?`<div class="toast" role="status"><span>${esc(M.toast)}</span><button data-mclose>Close</button></div>`:'';
-  if(t==='reports'){$('m-body').innerHTML=toastH+reportsShell();renderReports();}
-  else if(t==='catalog'){$('m-body').innerHTML=toastH+catalogShell();renderCatalogList();}
-  else if(t==='database'){$('m-body').innerHTML=toastH+dbShell();renderDb();}
-  else $('m-body').innerHTML=toastH+({overview:overviewHTML,today:overviewHTML,team:teamHTML,locations:locationsHTML,activity:activityHTML,ai:aiHTML,settings:settingsHTML}[t])();
+function renderPage(){
+  const t=M.tab;
+  if(t==='reports'){$('m-main').innerHTML=reportsShell();renderReports();}
+  else if(t==='catalog'){$('m-main').innerHTML=catalogShell();renderCatalogList();}
+  else if(t==='database'){$('m-main').innerHTML=dbShell();renderDb();}
+  else $('m-main').innerHTML=({overview:overviewHTML,today:overviewHTML,team:teamHTML,stores:storesHTML,activity:activityHTML,ai:aiHTML,settings:settingsHTML}[t])();
 }
-/* overview (owner) */
+const phead=(title,sub,actions)=>`<div class="phead"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${actions?`<div style="display:flex;gap:8px;flex-wrap:wrap">${actions}</div>`:''}</div>`;
+/* overview / today */
 function overviewHTML(){
   const locs=myLocs().filter(n=>M.loc==='all'||n===M.loc);
-  const card=n=>{const L=REP.filter(r=>isLive(r)&&r.loc===n),c=s=>L.filter(r=>r.status===s).length,today=allSubs().filter(x=>x.r.loc===n&&x.s.day===0),staff=new Set(today.map(x=>x.s.who)).size,mg=managerOf(n);
-    return `<div class="loccard"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 style="font-size:20px">${n}</h3><div class="s">${mg.length?'Manager: '+mg.join(', '):'<span style="color:#B42318;font-weight:600">No manager assigned</span>'}</div></div><button class="ghost sm" data-gotoloc="${n}">View reports</button></div>
-    <div class="mini"><div><span class="s" style="margin:0">Open</span><b>${L.length}</b></div><div><span class="s" style="margin:0">Store out</span><b style="color:#B42318">${c('store')}</b></div><div><span class="s" style="margin:0">Shelf empty</span><b>${c('display')}</b></div><div><span class="s" style="margin:0">Low</span><b>${c('low')}</b></div></div>
-    <div class="s" style="margin:0">${today.length} reports today from ${staff} staff · ${L.filter(r=>r.state==='ordered').length} ordered, waiting on delivery</div></div>`;};
-  const urgent=REP.filter(r=>isLive(r)&&r.state==='open'&&r.status==='store'&&locs.includes(r.loc)).sort((a,b)=>ord(b.last)-ord(a.last));
-  const old=REP.filter(r=>isLive(r)&&r.state==='open'&&r.subs[r.subs.length-1].day>=1&&locs.includes(r.loc));
-  const emps=TEAM.filter(m=>m.role==='employee'&&m.locs.some(l=>locs.includes(l))).map(m=>({n:m.name,c:allSubs().filter(x=>x.s.who===m.name&&x.s.day===0&&locs.includes(x.r.loc)).length})).sort((a,b)=>b.c-a.c);
-  const mx=Math.max(1,...emps.map(e=>e.c));
-  const ai=allSubs().filter(x=>x.s.ai&&locs.includes(x.r.loc)),first=ai.length?Math.round(100*ai.filter(x=>x.s.ai==='top1').length/ai.length):0;
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">${isOwner()?'Overview':'Today at '+esc(CUR.locs.join(', '))}</h2><div class="note">${isOwner()?'How every store is doing right now':'What your team flagged and what needs ordering'}</div></div><button class="btn sm" data-mtab="reports">All reports</button></div>
-  <div class="two" style="margin-bottom:18px">${locs.map(card).join('')}</div>
-  <div class="two"><div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Needs attention</b>
-  ${urgent.length?urgent.map(r=>`<button class="pick" data-openrep="${r.id}"><span><span class="t" style="display:block">${esc(pn(P(r.pid)))} · ${esc(P(r.pid).variant)}</span><span class="s" style="display:block">${r.loc} · ${r.subs.length} report${r.subs.length===1?'':'s'} · last ${when(r.last.day,r.last.min)}</span></span>${pill(r.status)}</button>`).join(''):'<div class="s">Nothing is fully out right now.</div>'}
-  ${old.length?`<div class="banner b-warn">${old.length} report${old.length===1?' has':'s have'} been open since yesterday or earlier and nobody has ordered yet.</div>`:''}</div>
-  <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Reports by employee today</b>${emps.map(e=>`<div class="hbar"><span>${e.n}</span><div class="bar"><i style="width:${100*e.c/mx}%"></i></div><b style="text-align:right">${e.c}</b></div>`).join('')}
-  ${CAT.some(p=>p.review&&p.active)?`<div class="banner b-info">${(n=>n+' new product'+(n===1?' was':'s were')+' added by staff and '+(n===1?'is':'are')+' waiting for approval in Catalog.')(CAT.filter(p=>p.review&&p.active).length)}</div>`:''}
-  <div class="s">AI first guess right: <b>${first}%</b> of ${ai.length} scans${isOwner()?' · <button class="link" style="min-height:0;font-size:13px" data-mtab="ai">See AI accuracy</button>':''}</div></div></div>`;
+  const L=REP.filter(r=>isLive(r)&&locs.includes(r.loc)),c=s=>L.filter(r=>r.status===s).length,today=allSubs().filter(x=>locs.includes(x.r.loc)&&x.s.day===0);
+  const urgent=L.filter(r=>r.state==='open'&&r.status==='store').sort((a,b)=>ord(b.last)-ord(a.last));
+  const old=L.filter(r=>r.state==='open'&&r.subs[r.subs.length-1].day>=1).length;
+  const emps=TEAM.filter(m=>m.role==='employee'&&m.active&&m.locs.some(l=>locs.includes(l))).map(m=>({n:m.name,c:today.filter(x=>x.s.who===m.name).length})).sort((a,b)=>b.c-a.c);
+  const mx=Math.max(1,...emps.map(e=>e.c)),rv=CAT.filter(p=>p.review&&p.active).length;
+  const storeCard=n=>{const S=L.filter(r=>r.loc===n),mg=managerOf(n);return `<button class="card cardpad" data-gotoloc="${esc(n)}" style="text-align:left"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 style="font-size:17px">${esc(n)}</h3><span class="xs ${mg.length?'mut':'danger'}">${mg.length?esc(mg.join(', ')):'No manager'}</span></div>
+    <div class="mini"><div><span class="xs mut">Open</span><b>${S.length}</b></div><div><span class="xs mut">Out</span><b style="color:var(--store)">${S.filter(r=>r.status==='store').length}</b></div><div><span class="xs mut">Empty</span><b>${S.filter(r=>r.status==='display').length}</b></div><div><span class="xs mut">Low</span><b>${S.filter(r=>r.status==='low').length}</b></div></div>
+    <span class="xs mut">${today.filter(x=>x.r.loc===n).length} reports today · ${S.filter(r=>r.state==='ordered').length} on order</span></button>`;};
+  return phead(isOwner()?'Overview':'Today',isOwner()?esc(SET.name)+' · '+(M.loc==='all'?'all stores':esc(M.loc)):esc(CUR.locs.join(', '))+' · what your team flagged',`<button class="btn" data-mtab="reports">View reports</button>`)+
+  `<div class="stats"><div><span class="sm mut">Store is out</span><b style="color:var(--store)">${c('store')}</b></div><div><span class="sm mut">Shelf empty</span><b>${c('display')}</b></div><div><span class="sm mut">Running low</span><b>${c('low')}</b></div><div><span class="sm mut">Reports today</span><b>${today.length}</b></div></div>
+  ${isOwner()&&locs.length>1?`<div class="grid2" style="margin-bottom:16px">${locs.map(storeCard).join('')}</div>`:''}
+  <div class="grid2"><div class="card cardpad"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h3 style="font-size:16px">Out of stock now</h3><span class="xs mut">${urgent.length}</span></div>
+  <div class="list">${urgent.length?urgent.map(r=>`<button class="li" data-openrep="${r.id}"><span><span style="display:block;font-weight:500">${esc(pn(P(r.pid)))} · ${esc(P(r.pid).variant)}</span><span class="xs mut">${multiLoc()?esc(r.loc)+' · ':''}${r.subs.length} report${r.subs.length===1?'':'s'} · ${when(r.last.day,r.last.min)}</span></span>${ic('right')}</button>`).join(''):'<div class="li mut">Nothing is fully out.</div>'}</div>
+  ${old||rv?`<div class="sm mut" style="margin-top:12px;display:flex;flex-direction:column;gap:4px">${old?`<span>${old} report${old===1?' has':'s have'} been open since yesterday and nobody has ordered.</span>`:''}${rv?`<span>${rv} new product${rv===1?'':'s'} from staff to approve in <button class="lnk" data-mtab="catalog">Catalog</button>.</span>`:''}</div>`:''}</div>
+  <div class="card cardpad"><h3 style="font-size:16px;margin-bottom:14px">Team today</h3><div style="display:flex;flex-direction:column;gap:12px">${emps.map(e=>`<div class="hb"><span>${esc(e.n)}</span><span class="bar"><i style="width:${100*e.c/mx}%"></i></span><span style="text-align:right;font-variant-numeric:tabular-nums">${e.c}</span></div>`).join('')||'<span class="mut sm">No staff yet.</span>'}</div></div></div>`;
 }
 /* reports */
 function reportsShell(){
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Inventory reports</h2><div class="note">New submissions merge into one report per product and location</div></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-export>Export order sheet</button></div></div>
-  <div class="kpis" id="m-kpis"></div>
-  <div class="cols"><div class="main">
-  <div class="filters"><input class="in" id="m-q" value="${esc(M.q)}" placeholder="Search product, brand or flavor" aria-label="Search">
-  <div id="m-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
-  <div class="filters" style="padding-top:0">
-  <select class="sel" id="m-cat" aria-label="Category"><option value="all">All categories</option>${CATS.map(c=>`<option ${M.cat===c?'selected':''}>${c}</option>`).join('')}</select>
-  <select class="sel" id="m-emp" aria-label="Employee"><option value="all">All employees</option>${staffIn().map(c=>`<option ${M.emp===c.name?'selected':''}>${c.name}</option>`).join('')}</select>
-  <select class="sel" id="m-range" aria-label="Date range"><option value="all" ${M.range==='all'?'selected':''}>Any date</option><option value="today" ${M.range==='today'?'selected':''}>Reported today</option><option value="7" ${M.range==='7'?'selected':''}>Last 7 days</option></select>
-  <select class="sel" id="m-group" aria-label="Group by"><option value="none">No grouping</option><option value="category" ${M.group==='category'?'selected':''}>Group by category</option><option value="brand" ${M.group==='brand'?'selected':''}>Group by brand</option>${isOwner()?`<option value="loc" ${M.group==='loc'?'selected':''}>Group by location</option>`:''}</select>
-  <label class="s" style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="m-ord" ${M.showOrdered?'checked':''} style="width:18px;height:18px;accent-color:var(--blue)">Show ordered</label></div>
-  <div id="m-bulk"></div><div class="scroll"><div class="tbl" id="m-table"></div></div><div class="note" id="m-count" style="padding:10px 14px"></div></div>
-  <div class="side" id="m-side"></div></div>`;
+  const fcount=(M.cat!=='all')+(M.emp!=='all')+(M.range!=='all')+(M.group!=='none')+(!M.showOrdered);
+  return phead('Reports','One report per product and store. New submissions merge in automatically.',`<button class="btn2" data-export>${ic('dl')}Export</button>`)+
+  `<div class="stats" id="r-stats"></div>
+  <div class="toolbar"><input class="in" id="m-q" value="${esc(M.q)}" placeholder="Search products" aria-label="Search products">
+  <div class="seg" role="group" aria-label="Status">${[['all','All'],['store','Out'],['display','Empty'],['low','Low']].map(c=>`<button data-chip="${c[0]}" aria-pressed="${M.status===c[0]}">${c[1]}</button>`).join('')}</div>
+  <div style="position:relative;margin-left:auto"><button class="btn2" data-pop aria-expanded="${M.pop}">${ic('filter')}Filters${fcount?` · ${fcount}`:''}</button>${M.pop?`<div class="pop">
+  <label class="fld">Category<select class="sel" id="m-cat"><option value="all">All categories</option>${CATS.map(c=>`<option ${M.cat===c?'selected':''}>${c}</option>`).join('')}</select></label>
+  <label class="fld">Employee<select class="sel" id="m-emp"><option value="all">Anyone</option>${staffIn().map(c=>`<option ${M.emp===c.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+  <label class="fld">Reported<select class="sel" id="m-range"><option value="all" ${M.range==='all'?'selected':''}>Any time</option><option value="today" ${M.range==='today'?'selected':''}>Today</option><option value="7" ${M.range==='7'?'selected':''}>Last 7 days</option></select></label>
+  <label class="fld">Group by<select class="sel" id="m-group"><option value="none">Nothing</option><option value="category" ${M.group==='category'?'selected':''}>Category</option><option value="brand" ${M.group==='brand'?'selected':''}>Brand</option>${multiLoc()?`<option value="loc" ${M.group==='loc'?'selected':''}>Store</option>`:''}</select></label>
+  <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px">Include ordered<button class="tog" role="switch" aria-checked="${M.showOrdered}" data-showord aria-label="Include ordered"></button></label>
+  ${fcount?'<button class="lnk sm" style="align-self:flex-start" data-clearf>Clear filters</button>':''}</div>`:''}</div></div>
+  <div class="card" style="overflow:hidden"><div id="m-bulk"></div><div id="m-table"></div></div><div class="xs mut" id="m-count" style="margin-top:10px"></div>`;
 }
 function renderReports(){
-  const L=liveM(),rows=shownM(),cnt=s=>L.filter(r=>r.status===s).length;
-  const today=allSubs().filter(x=>x.s.day===0&&inScope(x.r.loc));
-  const corr=allSubs().filter(x=>x.s.day<=6&&x.s.ai==='corrected'&&inScope(x.r.loc)).length;
-  $('m-kpis').innerHTML=[['Open reports',L.length,'#15171A'],['Running low',cnt('low'),'#D97706'],['Shelf empty',cnt('display'),'#2563EB'],['Store is out',cnt('store'),'#B42318'],['Submissions today',today.length,'#5B6068'],['AI corrections, 7 days',corr,'#7C3AED']]
-    .map(k=>`<div class="kpi"><div class="s" style="display:flex;align-items:center;gap:8px;margin:0"><span class="dot" style="background:${k[2]}"></span>${k[0]}</div><b>${k[1]}</b></div>`).join('');
-  $('m-chips').innerHTML=[['all','All'],['low','Running low'],['display','Shelf empty'],['store','Store is out']].map(c=>`<button class="fchip ${M.status===c[0]?'on':''}" data-chip="${c[0]}">${c[1]}</button>`).join('');
+  const L=liveM(),rows=shownM(),cnt=s=>L.filter(r=>r.status===s).length,today=allSubs().filter(x=>x.s.day===0&&inScope(x.r.loc)).length;
+  $('r-stats').innerHTML=`<div><span class="sm mut">Open</span><b>${L.length}</b></div><div><span class="sm mut">Store is out</span><b style="color:var(--store)">${cnt('store')}</b></div><div><span class="sm mut">Shelf empty</span><b>${cnt('display')}</b></div><div><span class="sm mut">Running low</span><b>${cnt('low')}</b></div><div><span class="sm mut">Reports today</span><b>${today}</b></div>`;
   [...M.checked].forEach(id=>{if(!rows.find(r=>r.id===id))M.checked.delete(id);});
-  $('m-bulk').innerHTML=M.checked.size?`<div class="bulk">${M.checked.size} selected<span style="flex:1"></span><button class="btn sm" data-bulk="ordered">Mark ordered</button><button class="ghost sm" data-bulk="restocked">Mark restocked</button><button class="link" style="min-height:40px" data-bulk="clear">Clear</button></div>`:'';
-  const rowH=r=>{const p=P(r.pid);return `<div class="rw ${M.sel===r.id?'on':''}"><input type="checkbox" data-check="${r.id}" ${M.checked.has(r.id)?'checked':''} aria-label="Select ${esc(pn(p))} ${esc(p.variant)}"><button class="row" data-row="${r.id}"><span><span class="t" style="display:block">${esc(pn(p))}</span><span class="s" style="display:block">${esc(pl(p))}</span></span><span class="x">${p.category}</span><span>${pill(r.status)}</span><span class="x"><b>${r.subs.length}</b> <span class="s">· ${people(r.people.length)}</span></span><span class="x">${when(r.last.day,r.last.min)}</span><span class="x">${r.loc}</span><span class="x">${statePill(r.state)}${r.prev?' <span class="pill p-prev" title="Reported in the last 30 days">Again</span>':''}</span></button></div>`;};
+  $('m-bulk').innerHTML=M.checked.size?`<div class="bulk"><b style="font-weight:500">${M.checked.size} selected</b><span style="flex:1"></span><button class="btn" style="min-height:34px" data-bulk="ordered">Mark ordered</button><button class="btn2" style="min-height:34px" data-bulk="restocked">Mark restocked</button><button class="lnk sm" data-bulk="clear">Clear</button></div>`:'';
+  const rowH=r=>{const p=P(r.pid);return `<div class="tr r-cols click ${M.sel===r.id?'sel':''}" data-row="${r.id}" tabindex="0" role="button" aria-label="Open ${esc(pn(p))} ${esc(p.variant)}" style="cursor:pointer"><input type="checkbox" data-check="${r.id}" ${M.checked.has(r.id)?'checked':''} aria-label="Select ${esc(pn(p))} ${esc(p.variant)}"><span><span style="display:block;font-weight:500">${esc(pn(p))}</span><span class="sm mut">${esc(pl(p))}</span></span><span>${pill(r.status)}</span><span class="x" style="font-variant-numeric:tabular-nums">${r.subs.length}<span class="mut"> from ${people(r.people.length)}</span></span><span class="x mut">${when(r.last.day,r.last.min)}</span><span class="x mut">${multiLoc()?esc(r.loc):''}</span><span class="x">${r.state==='ordered'?'<span class="tag">Ordered</span>':r.prev?'<span class="tag" title="Reported again within 30 days">Again</span>':''}</span></div>`;};
   let body='';
   if(M.group==='none')body=rows.map(rowH).join('');
   else{const key=r=>M.group==='category'?P(r.pid).category:M.group==='brand'?P(r.pid).brand:r.loc;const keys=[...new Set(rows.map(key))].sort();body=keys.map(k=>{const g=rows.filter(r=>key(r)===k);return `<div class="grp">${esc(k)} · ${g.length}</div>`+g.map(rowH).join('');}).join('');}
-  $('m-table').innerHTML=`<div class="rw rh"><input type="checkbox" data-checkall ${rows.length&&rows.every(r=>M.checked.has(r.id))?'checked':''} aria-label="Select all"><div class="row" style="cursor:default"><span>Product</span><span class="x">Category</span><span>Status</span><span class="x">Reports</span><span class="x">Last reported</span><span class="x">Location</span><span class="x">State</span></div></div>`+(rows.length?body:'<div class="s" style="padding:36px;text-align:center">No reports match these filters.</div>');
-  $('m-count').textContent=rows.length+' reports · most severe first';
-  renderSide();
+  $('m-table').innerHTML=`<div class="tr r-cols th"><input type="checkbox" data-checkall ${rows.length&&rows.every(r=>M.checked.has(r.id))?'checked':''} aria-label="Select all"><span>Product</span><span>Status</span><span class="x">Reports</span><span class="x">Last reported</span><span class="x">${multiLoc()?'Store':''}</span><span class="x"></span></div>`+(rows.length?body:'<div class="empty">No reports match.</div>');
+  $('m-count').textContent=rows.length+' report'+(rows.length===1?'':'s')+' · most urgent first';
 }
-function renderSide(){
-  const r=REP.find(x=>x.id===M.sel&&isLive(x)&&inScope(x.loc));
-  if(!r){$('m-side').innerHTML='<div class="s" style="padding:36px 8px;text-align:center;font-size:14px">Select a report to see who flagged it, the photos, what the AI suggested, and its full history.</div>';return;}
+function reportDrawer(){
+  const r=REP.find(x=>x.id===M.sel&&isLive(x)&&inScope(x.loc));if(!r)return '';
   const p=P(r.pid);
-  const tl=[...r.subs.map(s=>({day:s.day,min:s.min,text:`<b>${s.who}</b> reported ${ST[s.status].label.toLowerCase()}${s.note?' · “'+esc(s.note)+'”':''}`})),...r.hist.map(h=>({day:h.day,min:h.min,text:`<b>${h.who}</b> ${esc(h.text)}`}))].sort((a,b)=>ord(b)-ord(a));
+  const tl=[...r.subs.map(s=>({day:s.day,min:s.min,text:`<b style="font-weight:500">${esc(s.who)}</b> reported ${ST[s.status].label.toLowerCase()}${s.note?' · “'+esc(s.note)+'”':''}`})),...r.hist.map(h=>({day:h.day,min:h.min,text:`<b style="font-weight:500">${esc(h.who)}</b> ${esc(h.text)}`}))].sort((a,b)=>ord(b)-ord(a));
   const others=CAT.filter(x=>x.active&&x.id!==r.pid);
-  $('m-side').innerHTML=`<div><div class="disp" style="font-size:22px">${esc(pn(p))}</div><div class="s" style="font-size:14px">${esc(pl(p))} · ${p.category} · ${r.loc}</div></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${pill(r.status)}${statePill(r.state)}${r.prev?'<span class="pill p-prev">Reported again within 30 days</span>':''}</div>
-  <div class="s" style="margin:0">${r.subs.length} reports from ${people(r.people.length)} · first ${when(r.subs[r.subs.length-1].day,r.subs[r.subs.length-1].min)}</div>
-  <div class="thumbs">${r.subs.map(s=>`<div class="thumb">${s.photo?`<img src="${s.photo}" alt="Photo from ${s.who}">`:`<span class="s" style="font-size:11px;text-align:center;padding:4px">${s.who.split(' ')[0]}'s photo</span>`}</div>`).join('')}</div>
-  <div class="s" style="font-weight:600;margin:0">Submissions</div>
-  ${r.subs.map(s=>`<div class="sub"><div><div class="t" style="font-size:14px">${s.who}</div><div class="s">${when(s.day,s.min)} · ${s.ai?AI[s.ai]:'reported again from history'}${s.ai==='corrected'&&s.sug?` (AI said ${esc(P(s.sug).variant)})`:''}</div></div>${pill(s.status)}</div>`).join('')}
-  <div class="s" style="font-weight:600;margin:0">History</div><div class="tl">${tl.map(x=>`<div><span>${x.text}<span class="s" style="display:block;margin:0">${when(x.day,x.min)}</span></span></div>`).join('')}</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" style="flex:1 1 120px" data-st="ordered" ${r.state==='ordered'?'disabled':''}>${r.state==='ordered'?'Ordered':'Mark ordered'}</button><button class="ghost sm" style="flex:1 1 120px" data-st="restocked">Mark restocked</button></div>
-  <div class="card" style="display:flex;flex-direction:column;gap:8px;padding:12px"><b style="font-size:14px">Wrong product?</b><div class="s" style="margin:0">Move this report to the right one. If that product already has an open report here, they merge.</div>
-  <select class="sel" id="m-fix"><option value="">Choose the correct product…</option>${others.map(o=>`<option value="${o.id}">${esc(pn(o)+' · '+pl(o))}</option>`).join('')}</select><button class="ghost sm" data-fixreport>Move report</button></div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="sel" id="m-reason" aria-label="Dismiss reason" style="flex:1 1 160px"><option>Counted wrong</option><option>Not something we carry</option><option>Duplicate</option></select><button class="link" style="color:#DC2626;align-self:auto" data-st="dismissed">Dismiss report</button></div>`;
+  return `<div class="dhead"><div><div class="xs mut" style="margin-bottom:4px">${esc(p.category)} · ${esc(r.loc)}</div><h2 style="font-size:22px">${esc(pn(p))}</h2><div class="mut" style="margin-top:2px">${esc(pl(p))}</div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">${pill(r.status)}${statePill(r.state)}${r.prev?'<span class="tag">Reported again within 30 days</span>':''}</div></div><button class="x-btn" data-close aria-label="Close">${ic('x')}</button></div>
+  <div class="dbody">
+  <div class="sect"><h3>${r.subs.length} REPORT${r.subs.length===1?'':'S'} FROM ${people(r.people.length).toUpperCase()}</h3><div class="thumbs">${r.subs.map(s=>`<div class="thumb">${s.photo?`<img src="${s.photo}" alt="Photo from ${esc(s.who)}">`:esc(s.who.split(' ')[0])+"'s photo"}</div>`).join('')}</div>
+  <div class="list">${r.subs.map(s=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(s.who)}</span><span class="xs mut">${when(s.day,s.min)} · ${s.ai?AI[s.ai]:'reported again'}${s.ai==='corrected'&&s.sug?` (AI said ${esc(P(s.sug).variant)})`:''}</span></span>${pill(s.status)}</div>`).join('')}</div></div>
+  <div class="sect"><h3>HISTORY</h3><div class="tl">${tl.map(x=>`<div><span>${x.text}<span class="xs mut" style="display:block">${when(x.day,x.min)}</span></span></div>`).join('')}</div></div>
+  <div class="sect"><h3>WRONG PRODUCT?</h3><div style="display:flex;gap:8px"><select class="sel" id="m-fix" aria-label="Correct product"><option value="">Pick the right product…</option>${others.map(o=>`<option value="${o.id}">${esc(pn(o)+' · '+pl(o))}</option>`).join('')}</select><button class="btn2" data-fixreport>Move</button></div><span class="xs mut">If that product already has an open report here, they merge.</span></div>
+  <div class="sect"><h3>DISMISS</h3><div style="display:flex;gap:8px"><select class="sel" id="m-reason" aria-label="Reason"><option>Counted wrong</option><option>Not something we carry</option><option>Duplicate</option></select><button class="btn2 danger" data-st="dismissed">Dismiss</button></div></div></div>
+  <div class="dfoot"><button class="btn" style="flex:1" data-st="ordered" ${r.state==='ordered'?'disabled':''}>${r.state==='ordered'?'Ordered':'Mark ordered'}</button><button class="btn2" style="flex:1" data-st="restocked">Mark restocked</button></div>`;
 }
-function setState(r,st,reason){
-  r.state=st;if(!isLive(r))r.closedDay=0;
-  const text=st==='ordered'?'marked ordered':st==='restocked'?'marked restocked':'dismissed the report ('+reason+')';
-  r.hist.push({day:0,min:nowMin(),who:CUR.name,text});log(0,nowMin(),CUR.name,'Reports',`${text.replace(' the report','')} · ${pn(P(r.pid))} ${P(r.pid).variant}`,r.loc);
-}
+function setState(r,st,reason){r.state=st;if(!isLive(r))r.closedDay=0;const text=st==='ordered'?'marked ordered':st==='restocked'?'marked restocked':'dismissed the report ('+reason+')';r.hist.push({day:0,min:nowMin(),who:CUR.name,text});log(0,nowMin(),CUR.name,'Reports',`${text.replace(' the report','')} · ${pn(P(r.pid))} ${P(r.pid).variant}`,r.loc);}
 function moveReport(r,pid){
   const from=P(r.pid),target=openFor(pid,r.loc);
   if(target&&target!==r){const n=r.subs.length;target.subs.push(...r.subs);target.hist.push({day:0,min:nowMin(),who:CUR.name,text:`merged in ${n} report${n===1?'':'s'} from ${pn(from)} ${from.variant}`});calc(target);r.subs=[];r.state='dismissed';r.closedDay=0;r.reason='Merged';M.sel=target.id;}
@@ -643,181 +666,206 @@ function moveReport(r,pid){
   return target&&target!==r;
 }
 function exportModal(){
-  const rows=shownM();const byCat={};rows.forEach(r=>{const p=P(r.pid);(byCat[p.category]=byCat[p.category]||{});(byCat[p.category][p.brand]=byCat[p.category][p.brand]||[]).push(r);});
-  const csv=csvOf(['Category','Brand','Product','Variant','Size','Strength','Status','State','Reports','Location','Last reported','Qty to order'],rows.map(r=>{const p=P(r.pid);return [p.category,p.brand,p.name,p.variant,p.size,p.strength,ST[r.status].label,r.state,r.subs.length,r.loc,when(r.last.day,r.last.min),''];}));
-  $('modal').innerHTML=`<div class="modal" data-mx><div role="dialog" aria-label="Order sheet preview"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 style="font-size:22px">Order sheet</h3><div class="s">${esc(SET.name)} · ${M.loc==='all'?myLocs().join(', '):M.loc} · ${rows.length} products, grouped by category and brand</div></div><button class="ghost sm" data-mx>Close</button></div>
-  ${Object.keys(byCat).sort().map(cat=>`<div><b>${esc(cat)}</b>${Object.keys(byCat[cat]).sort().map(br=>`<div class="s" style="font-weight:600;margin-top:8px">${esc(br)}</div>${byCat[cat][br].map(r=>{const p=P(r.pid);return `<div class="sheetrow"><span>${esc(p.name)} · ${esc(p.variant)}</span><span class="x s" style="margin:0">${esc([p.size,p.strength].filter(Boolean).join(' · '))} · ${r.loc}</span><span>${pill(r.status)}</span><span class="n x">${r.subs.length}×</span><span class="n x s" style="margin:0">Qty ____</span></div>`;}).join('')}`).join('')}</div>`).join('')}
-  <div class="banner b-info">The real app downloads this as Excel, CSV or a printable PDF. Downloads are blocked in this preview, so the button below copies the CSV instead.</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="copycsv">Copy CSV</button><span class="s" id="copymsg" style="align-self:center"></span></div></div></div>`;
-  $('copycsv').onclick=()=>copy(csv,$('copymsg'),rows.length);
-  log(0,nowMin(),CUR.name,'Exports',`exported the order sheet, ${rows.length} reports`,M.loc==='all'?(isOwner()?null:CUR.locs[0]):M.loc);
+  const rows=shownM(),byCat={};rows.forEach(r=>{const p=P(r.pid);(byCat[p.category]=byCat[p.category]||{});(byCat[p.category][p.brand]=byCat[p.category][p.brand]||[]).push(r);});
+  M.csv=csvOf(['Category','Brand','Product','Variant','Size','Strength','Status','State','Reports','Store','Last reported','Qty to order'],rows.map(r=>{const p=P(r.pid);return [p.category,p.brand,p.name,p.variant,p.size,p.strength,ST[r.status].label,r.state,r.subs.length,r.loc,when(r.last.day,r.last.min),''];}));M.csvN=rows.length;
+  return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="font-size:22px">Order sheet</h2><p class="mut sm" style="margin:4px 0 0">${esc(SET.name)} · ${M.loc==='all'?esc(myLocs().join(', ')):esc(M.loc)} · ${rows.length} products</p></div><button class="x-btn" data-close aria-label="Close">${ic('x')}</button></div>
+  <div>${Object.keys(byCat).sort().map(cat=>`<div style="margin-bottom:14px"><div class="b" style="padding-bottom:6px;border-bottom:1px solid var(--ink)">${esc(cat)}</div>${Object.keys(byCat[cat]).sort().map(br=>byCat[cat][br].map(r=>{const p=P(r.pid);return `<div class="tr" style="grid-template-columns:minmax(0,2fr) 1.2fr 70px;padding:9px 0"><span><b style="font-weight:500">${esc(br)} ${esc(p.name)}</b> <span class="mut">${esc(pl(p))}</span></span><span>${pill(r.status)}</span><span class="mono mut" style="text-align:right">qty ___</span></div>`;}).join('')).join('')}</div>`).join('')||'<div class="empty">Nothing to order.</div>'}</div>
+  <div class="note">The real app downloads this as Excel, CSV or a print-ready PDF. Downloads are blocked in this preview, so you can copy the CSV instead.</div>
+  <div style="display:flex;gap:10px;align-items:center"><button class="btn" data-copycsv>${ic('copy')}Copy CSV</button><span class="sm mut" id="copymsg"></span></div>`;
 }
 /* catalog */
 function dupes(){const out=[];const A=CAT.filter(p=>p.active);for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(norm(a.brand)===norm(b.brand)&&norm(a.name)===norm(b.name)&&a.variant!==b.variant&&(norm(a.variant).includes(norm(b.variant))||norm(b.variant).includes(norm(a.variant))))out.push(a.size?[a,b]:[b,a]);}return out;}
 function catalogShell(){
-  const d=dupes();
-  const rv=CAT.filter(p=>p.review&&p.active);
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Catalog</h2><div class="note">${CAT.filter(p=>p.active).length} active products, shared by all locations · every flavor, size and strength is its own entry</div></div><button class="btn sm" data-addtoggle>${M.addOpen?'Close':'+ Add product'}</button></div>
-  ${rv.length?`<div class="card" style="margin-bottom:14px;border-color:#93C5FD"><b>${rv.length} new product${rv.length===1?'':'s'} added by staff</b><div class="s">Employees add products by scanning them. The AI fills in the details, and you approve them here.</div>${rv.map(p=>`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span style="font-size:14px"><b>${esc(pn(p)+' '+p.variant)}</b> <span class="s" style="display:inline">${esc(pl(p))} · ${p.category} · ${esc(p.addedBy)} via ${p.via}</span></span><span style="display:flex;gap:6px"><button class="btn sm" data-approve="${p.id}">Approve</button><button class="ghost sm" data-active="${p.id}">Turn off</button></span></div>`).join('')}</div>`:''}
-  ${d.length?`<div class="card" style="margin-bottom:14px;border-color:#FED7AA"><b>Possible duplicates</b><div class="s">These look like the same item entered twice. Merging moves every report onto the one you keep.</div>${d.map(([k,x])=>`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span style="font-size:14px">Keep <b>${esc(pn(k)+' '+k.variant)}</b> · merge <b>${esc(pn(x)+' '+x.variant)}</b></span><button class="btn sm" data-merge="${k.id}|${x.id}">Merge</button></div>`).join('')}</div>`:''}
-  ${M.addOpen?`<div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px"><button class="btn sm" data-aiadd>${M.aiBusy?'Reading the photo…':'Scan a product with AI'}</button><span class="s" style="margin:0">${M.aiNote||'Demo: fills the form from a sample photo. Or type the details below.'}</span></div><div class="card" style="margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end">${[['brand','Brand'],['name','Product'],['variant','Flavor or variant'],['size','Size'],['strength','Strength']].map(f=>`<label class="field">${f[1]}<input data-cnp="${f[0]}" value="${esc(M.np[f[0]])}"></label>`).join('')}<label class="field">Category<select data-cnp="category">${CATS.map(c=>`<option ${M.np.category===c?'selected':''}>${c}</option>`).join('')}</select></label><button class="btn sm" data-addsave>Save product</button><div class="s" style="color:#B42318;grid-column:1/-1">${esc(M.err)}</div></div>`:''}
-  <div class="tbox"><div class="filters"><input class="in" id="c-q" value="${esc(M.cq)}" placeholder="Search the catalog" aria-label="Search the catalog"></div><div id="c-list"></div></div>`;
+  const d=dupes(),rv=CAT.filter(p=>p.review&&p.active);
+  return phead('Catalog',CAT.filter(p=>p.active).length+' products, shared by all stores. Each flavor, size and strength is its own entry.',`<button class="btn" data-drawer="addproduct">${ic('plus')}Add product</button>`)+
+  (rv.length?`<div class="card cardpad" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 style="font-size:16px">Added by staff</h3><span class="xs mut">Scanned in by employees and filled in by AI</span></div><div class="list" style="margin-top:6px">${rv.map(p=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.variant)}</span><span class="xs mut">${esc(pl(p))} · ${esc(p.category)} · ${esc(p.addedBy)} via ${p.via}</span></span><span style="display:flex;gap:6px"><button class="btn" style="min-height:34px" data-approve="${p.id}">Approve</button><button class="btn2" style="min-height:34px" data-active="${p.id}">Reject</button></span></div>`).join('')}</div></div>`:'')+
+  (d.length?`<div class="card cardpad" style="margin-bottom:16px"><h3 style="font-size:16px">Possible duplicates</h3><div class="list" style="margin-top:6px">${d.map(([k,x])=>`<div class="li"><span class="sm">Keep <b style="font-weight:500">${esc(pn(k)+' '+k.variant)}</b>, merge <b style="font-weight:500">${esc(pn(x)+' '+x.variant)}</b> into it</span><button class="btn2" style="min-height:34px" data-merge="${k.id}|${x.id}">Merge</button></div>`).join('')}</div></div>`:'')+
+  `<div class="toolbar"><input class="in" id="c-q" value="${esc(M.cq)}" placeholder="Search the catalog" aria-label="Search the catalog"></div><div class="card" style="overflow:hidden" id="c-list"></div>`;
 }
 function renderCatalogList(){
-  const q=M.cq.trim().toLowerCase();
-  const cnt=id=>REP.filter(r=>r.pid===id&&myLocs().includes(r.loc)).reduce((n,r)=>n+r.subs.filter(s=>s.day<=30).length,0);
+  const q=M.cq.trim().toLowerCase(),cnt=id=>REP.filter(r=>r.pid===id&&myLocs().includes(r.loc)).reduce((n,r)=>n+r.subs.filter(s=>s.day<=30).length,0);
   const list=CAT.filter(p=>!q||(p.brand+' '+p.name+' '+p.variant+' '+p.category).toLowerCase().includes(q)).sort((a,b)=>b.active-a.active||a.category.localeCompare(b.category)||pn(a).localeCompare(pn(b)));
-  $('c-list').innerHTML=`<div class="trow cat-t rh"><span>Product</span><span class="x">Category</span><span class="x">Barcode</span><span class="x">Reports, 30 days</span><span>Status</span></div>`+list.map(p=>`<div class="trow cat-t" style="${p.active?'':'opacity:.55'}"><span><span class="t" style="display:block">${esc(pn(p))}</span><span class="s" style="display:block">${esc(pl(p))||'No variant set'}</span></span><span class="x">${p.category}${p.review?' <span class="pill p-display">New</span>':''}<span class="s" style="display:block">${esc(p.addedBy||'')}${p.via?' · '+p.via:''}</span></span><span class="x">${p.barcode?'Linked':'<span class="s">None yet</span>'}</span><span class="x">${cnt(p.id)}</span><span>${p.merged?'<span class="s">Merged</span>':`<button class="ghost sm" data-active="${p.id}">${p.active?'Active':'Inactive'}</button>`}</span></div>`).join('');
+  $('c-list').innerHTML=`<div class="tr c-cols th"><span>Product</span><span class="x">Category</span><span class="x">Barcode</span><span class="x">Reports · 30d</span><span></span></div>`+list.map(p=>`<div class="tr c-cols" style="${p.active?'':'opacity:.5'}"><span><span style="display:block;font-weight:500">${esc(pn(p))}${p.review?' <span class="tag">New</span>':''}</span><span class="sm mut">${esc(pl(p))||'—'}</span></span><span class="x mut">${esc(p.category)}</span><span class="x mut">${p.barcode?'Linked':'—'}</span><span class="x" style="font-variant-numeric:tabular-nums">${cnt(p.id)}</span><span>${p.merged?'<span class="xs mut">Merged</span>':`<button class="tag" style="min-height:28px;${p.active?'color:var(--ink)':''}" aria-pressed="${p.active}" aria-label="${esc(pn(p)+' '+p.variant)} is ${p.active?'active':'off'}. Toggle." data-active="${p.id}">${p.active?'Active':'Off'}</button>`}</span></div>`).join('')+(list.length?'':'<div class="empty">No products match.</div>');
+}
+function addProductDrawer(){
+  return `<div class="dhead"><div><h2 style="font-size:22px">Add product</h2><p class="mut sm" style="margin:4px 0 0">Scan it and let the AI fill this in, or type it.</p></div><button class="x-btn" data-close aria-label="Close">${ic('x')}</button></div>
+  <div class="dbody"><button class="btn2" style="min-height:52px" data-aiadd>${ic('scan')}${M.aiBusy?'<span class="pulse">Reading the photo…</span>':'Scan with AI'}</button>${M.aiNote?`<div class="note">${esc(M.aiNote)}</div>`:''}
+  ${[['brand','Brand'],['name','Product'],['variant','Flavor or variant'],['size','Size'],['strength','Strength']].map(f=>`<label class="fld">${f[1]}<input class="in" data-cnp="${f[0]}" value="${esc(M.np[f[0]])}"></label>`).join('')}
+  <label class="fld">Category<select class="sel" data-cnp="category">${CATS.map(c=>`<option ${M.np.category===c?'selected':''}>${c}</option>`).join('')}</select></label>${M.err?`<div class="err">${esc(M.err)}</div>`:''}</div>
+  <div class="dfoot"><button class="btn" style="flex:1" data-addsave>Save product</button></div>`;
 }
 /* team */
-const MATRIX=[['Scan and submit reports',1,1,1],['See own report history',1,1,1],['See all reports for their store',0,1,1],['Mark ordered, restocked or dismissed',0,1,1],['Fix the product on a report',0,1,1],['Edit catalog and merge duplicates',0,1,1],['Export order sheets',0,1,1],['Create join codes for employees',0,1,1],['Create manager codes, change roles and stores',0,0,1],['See every location',0,0,1],['Locations, settings and database',0,0,1]];
+const MATRIX=[['Scan and send reports',1,1,1],['See their own reports',1,1,1],['See every report for their store',0,1,1],['Mark ordered, restocked or dismissed',0,1,1],['Fix the product on a report',0,1,1],['Edit the catalog, approve products',0,1,1],['Export order sheets',0,1,1],['Create join codes for employees',0,1,1],['Manager codes, roles and stores',0,0,1],['See every store',0,0,1],['Stores, settings and database',0,0,1]];
 function teamHTML(){
   const wk=n=>allSubs().filter(x=>x.s.who===n&&x.s.day<=6).length;
   const list=isOwner()?TEAM:TEAM.filter(m=>m===CUR||(m.role==='employee'&&m.locs.some(l=>CUR.locs.includes(l))));
-  const roleCell=(m,i)=>isOwner()&&m!==CUR?`<select class="sel" data-role="${i}" aria-label="Role for ${m.name}">${['owner','manager','employee'].map(r=>`<option value="${r}" ${m.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select>`:`<span class="role r-${m.role}">${ROLE[m.role]}</span>`;
-  const locCell=(m,i)=>isOwner()&&m.role!=='owner'?`<select class="sel" data-mlocs="${i}" aria-label="Locations for ${m.name}">${LOCS.map(l=>`<option ${m.locs.length===1&&m.locs[0]===l.name?'selected':''}>${l.name}</option>`).join('')}<option value="all" ${m.locs.length===LOCS.length?'selected':''}>All locations</option></select>`:`<span>${locsText(m.locs)}</span>`;
-  const act=(m,i)=>m===CUR||m.role==='owner'||(!isOwner()&&m.role!=='employee')?'':`<button class="link" style="align-self:auto;min-height:36px;font-size:13px;color:${m.active?'#DC2626':'var(--bluefg)'}" data-deact="${i}">${m.active?'Deactivate':'Reactivate'}</button>`;
-  const invRoles=isOwner()?['employee','manager']:['employee'];const invLocs=isOwner()?[...LOCS.map(l=>l.name),'All locations']:CUR.locs;
-  if(!invLocs.includes(M.inv.loc))M.inv.loc=invLocs[0];if(!invRoles.includes(M.inv.role))M.inv.role='employee';
-  const codes=CODES.filter(c=>isOwner()||c.locs.some(l=>CUR.locs.includes(l))).slice().reverse();const lc=M.lastCode&&CODES.find(c=>c.code===M.lastCode);
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Team</h2><div class="note">${isOwner()?'Everyone in the business. You decide each person\'s role and store.':'Employees at '+CUR.locs.join(', ')+'. Only the owner can change roles or add managers.'}</div></div></div>
-  ${M.teamErr?`<div class="banner b-warn" style="margin-bottom:14px">${esc(M.teamErr)}</div>`:''}
-  <div class="two"><div class="tbox" style="flex:2 1 560px"><div class="trow team-t rh"><span>Person</span><span>Role</span><span class="x">Locations</span><span class="x">Reports, 7 days</span><span class="x">Status</span></div>
-  ${list.map(m=>{const i=TEAM.indexOf(m);return `<div class="trow team-t" style="${m.active?'':'opacity:.6'}"><span><span class="t" style="display:block">${m.name}${m===CUR?' (you)':''}</span><span class="s" style="display:block">${m.email}</span></span><span>${roleCell(m,i)}</span><span class="x">${locCell(m,i)}</span><span class="x">${wk(m.name)}</span><span class="x" style="display:flex;flex-direction:column;align-items:flex-start"><span class="s" style="margin:0">${m.active?m.last:'Deactivated'}</span>${act(m,i)}</span></div>`;}).join('')}</div>
-  <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Add someone with a join code</b><div class="s" style="margin:0">Pick their role and store. They enter the code when they sign up and land in the right place.</div>
-  <label class="field">Who's it for? (optional)<input id="i-for" value="${esc(M.inv.for||'')}" placeholder="e.g. Chris"></label>
-  <label class="field">Role<select id="i-role">${invRoles.map(r=>`<option value="${r}" ${M.inv.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select></label>
-  <label class="field">Store<select id="i-loc">${invLocs.map(l=>`<option ${M.inv.loc===l?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
-  <button class="btn sm" data-makecode>Create code</button>
-  ${lc?`<div style="background:var(--bluebg);border-radius:14px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center"><span class="s" style="margin:0">Code for ${esc(lc.for||'a new '+lc.role)}</span><span class="disp" style="font-size:32px;letter-spacing:.08em">${lc.code}</span><span class="s" style="margin:0">${ROLE[lc.role]} · ${esc(locsText(lc.locs))} · works once · expires in 7 days</span><span style="display:flex;gap:8px;align-items:center"><button class="ghost sm" data-copycode="${lc.code}">Copy code</button><span class="s" id="cc-msg" style="margin:0"></span></span></div>`:''}
-  <b style="margin-top:6px">Codes</b><div class="s" style="margin:0">For security, a code is only shown in full when it's created.</div>${codes.length?codes.map(c=>{const st=codeState(c),i=CODES.indexOf(c);return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px"><span><span style="display:block;font-size:14px;font-weight:600;letter-spacing:.04em">${c.code===M.lastCode?c.code:'••••-'+c.code.slice(5)}${c.for?` <span class="s" style="display:inline;font-weight:400;letter-spacing:0">for ${esc(c.for)}</span>`:''}</span><span class="s" style="display:block">${ROLE[c.role]} · ${esc(locsText(c.locs))} · ${st==='waiting'?'waiting, expires in '+(7-c.day)+' days':st==='used'?'used by '+esc(c.usedBy):st}</span></span>${st==='waiting'?`<button class="link" style="align-self:auto;color:#DC2626" data-revoke="${i}">Revoke</button>`:''}</div>`;}).join(''):'<div class="s">No codes yet</div>'}</div></div>
-  <div class="card" style="margin-top:18px"><b>What each role can do</b><div class="perm" style="font-weight:600;color:var(--mut)"><span>Permission</span><span>Employee</span><span>Manager</span><span>Owner</span></div>${MATRIX.map(r=>`<div class="perm"><span>${r[0]}</span>${r.slice(1).map(v=>`<span class="${v?'yes':'no'}" aria-label="${v?'Yes':'No'}">${v?'✓':'–'}</span>`).join('')}</div>`).join('')}</div>`;
+  const roleCell=(m,i)=>isOwner()&&m!==CUR?`<select class="sel" style="min-height:34px;font-size:13px" data-role="${i}" aria-label="Role for ${esc(m.name)}">${['owner','manager','employee'].map(r=>`<option value="${r}" ${m.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select>`:`<span class="sm">${ROLE[m.role]}</span>`;
+  const locCell=(m,i)=>isOwner()&&m.role!=='owner'?`<select class="sel" style="min-height:34px;font-size:13px" data-mlocs="${i}" aria-label="Stores for ${esc(m.name)}">${LOCS.map(l=>`<option ${m.locs.length===1&&m.locs[0]===l.name?'selected':''}>${esc(l.name)}</option>`).join('')}${LOCS.length>1?`<option value="all" ${m.locs.length===LOCS.length?'selected':''}>All stores</option>`:''}</select>`:`<span class="sm mut">${esc(locsText(m.locs))}</span>`;
+  const act=(m,i)=>m===CUR||m.role==='owner'||(!isOwner()&&m.role!=='employee')?'':`<button class="lnk xs ${m.active?'danger':''}" data-deact="${i}">${m.active?'Deactivate':'Reactivate'}</button>`;
+  const waiting=CODES.filter(c=>codeState(c)==='waiting'&&(isOwner()||c.locs.some(l=>CUR.locs.includes(l)))).length;
+  return phead('Team',isOwner()?"Decide each person's role and store.":'Employees at '+esc(CUR.locs.join(', '))+'.',`<button class="btn2" data-modal="roles">Roles</button><button class="btn" data-drawer="addperson">${ic('plus')}Add person</button>`)+
+  (M.teamErr?`<div class="note" style="margin-bottom:14px;color:var(--store)">${esc(M.teamErr)}</div>`:'')+
+  `<div class="card" style="overflow:hidden"><div class="tr t-cols th"><span>Person</span><span>Role</span><span class="x">Stores</span><span class="x">Reports · 7d</span><span class="x">Last active</span></div>
+  ${list.map(m=>{const i=TEAM.indexOf(m);return `<div class="tr t-cols" style="${m.active?'':'opacity:.5'}"><span style="display:flex;align-items:center;gap:10px"><span class="av">${initials(m.name)}</span><span><span style="display:block;font-weight:500">${esc(m.name)}${m===CUR?' <span class="mut">(you)</span>':''}</span><span class="xs mut">${esc(m.email)}</span></span></span><span>${roleCell(m,i)}</span><span class="x">${locCell(m,i)}</span><span class="x" style="font-variant-numeric:tabular-nums">${wk(m.name)}</span><span class="x" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px"><span class="sm mut">${m.active?esc(m.last):'Deactivated'}</span>${act(m,i)}</span></div>`;}).join('')}</div>
+  ${waiting?`<p class="sm mut" style="margin-top:12px">${waiting} join code${waiting===1?'':'s'} waiting to be used · <button class="lnk" data-drawer="addperson">See codes</button></p>`:''}`;
 }
-/* locations (owner) */
-function locationsHTML(){
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Locations</h2><div class="note">Each store gets its own reports and staff. The catalog is shared.</div></div></div>
-  <div class="tbox" style="margin-bottom:18px"><div class="trow rh" style="grid-template-columns:1.2fr 1.4fr .8fr .8fr .8fr"><span>Store</span><span>Manager</span><span>Staff</span><span>Open reports</span><span>Out in store</span></div>
-  ${LOCS.map(l=>{const L=REP.filter(r=>isLive(r)&&r.loc===l.name),mg=managerOf(l.name),cand=TEAM.filter(m=>m.role!=='owner'&&m.active);return `<div class="trow" style="grid-template-columns:1.2fr 1.4fr .8fr .8fr .8fr"><span class="t">${l.name}</span><span><select class="sel" data-setmgr="${l.name}" aria-label="Manager for ${l.name}"><option value="">${mg.length?'':'No manager assigned'}</option>${cand.map(m=>`<option ${mg.includes(m.name)?'selected':''}>${m.name}</option>`).join('')}</select></span><span>${TEAM.filter(m=>m.role==='employee'&&m.active&&m.locs.includes(l.name)).length}</span><span>${L.length}</span><span style="color:#B42318;font-weight:600">${L.filter(r=>r.status==='store').length}</span></div>`;}).join('')}</div>
-  <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;max-width:560px"><label class="field" style="flex:1 1 220px">New location name<input id="l-name" value="${esc(M.newLoc)}" placeholder="e.g. Westside"></label><button class="btn sm" data-addloc>Add location</button></div>`;
+function addPersonDrawer(){
+  const invRoles=isOwner()?['employee','manager']:['employee'],invLocs=isOwner()?[...LOCS.map(l=>l.name)].concat(LOCS.length>1?['All stores']:[]):CUR.locs;
+  if(!invLocs.includes(M.inv.loc))M.inv.loc=invLocs[0];if(!invRoles.includes(M.inv.role))M.inv.role='employee';
+  const codes=CODES.filter(c=>isOwner()||c.locs.some(l=>CUR.locs.includes(l))).slice().reverse(),lc=M.lastCode&&CODES.find(c=>c.code===M.lastCode);
+  return `<div class="dhead"><div><h2 style="font-size:22px">Add a person</h2><p class="mut sm" style="margin:4px 0 0">Create a join code. They enter it when they sign up and land in the right role and store.</p></div><button class="x-btn" data-close aria-label="Close">${ic('x')}</button></div>
+  <div class="dbody">
+  ${lc?`<div class="codebox"><span class="xs mut">${lc.for?'Code for '+esc(lc.for):'New code'}</span><span class="mono">${lc.code}</span><span class="xs mut">${ROLE[lc.role]} · ${esc(locsText(lc.locs))} · works once · 7 days</span><span style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn2" style="min-height:34px" data-copycode="${lc.code}">${ic('copy')}Copy</button><span class="xs mut" id="cc-msg"></span></span></div>`:''}
+  <div class="sect"><label class="fld">Name (optional)<input class="in" id="i-for" value="${esc(M.inv.for||'')}" placeholder="Who's it for?"></label>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="fld">Role<select class="sel" id="i-role">${invRoles.map(r=>`<option value="${r}" ${M.inv.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select></label>
+  <label class="fld">Store<select class="sel" id="i-loc">${invLocs.map(l=>`<option ${M.inv.loc===l?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
+  <button class="btn" style="min-height:44px" data-makecode>Create join code</button></div>
+  <div class="sect"><h3>CODES</h3><span class="xs mut">A code is only shown in full when it's created.</span><div class="list">${codes.map(c=>{const st=codeState(c),i=CODES.indexOf(c);return `<div class="li"><span><span class="mono" style="font-size:14px">${c.code===M.lastCode?c.code:'••••-'+c.code.slice(5)}</span>${c.for?` <span class="sm mut">· ${esc(c.for)}</span>`:''}<span class="xs mut" style="display:block">${ROLE[c.role]} · ${esc(locsText(c.locs))} · ${st==='waiting'?'expires in '+(7-c.day)+' days':st==='used'?'used by '+esc(c.usedBy):st}</span></span>${st==='waiting'?`<button class="lnk xs danger" data-revoke="${i}">Revoke</button>`:''}</div>`;}).join('')||'<div class="li mut sm">No codes yet</div>'}</div></div></div>`;
+}
+function rolesModal(){return `<div style="display:flex;justify-content:space-between;align-items:flex-start"><h2 style="font-size:22px">What each role can do</h2><button class="x-btn" data-close aria-label="Close">${ic('x')}</button></div><div><div class="perm xs mut"><span></span><span>Employee</span><span>Manager</span><span>Owner</span></div>${MATRIX.map(r=>`<div class="perm"><span>${r[0]}</span>${r.slice(1).map(v=>`<span aria-label="${v?'Yes':'No'}">${v?ic('check'):'<span class="mut3">–</span>'}</span>`).join('')}</div>`).join('')}</div>`;}
+/* stores (owner) */
+function storesHTML(){
+  return phead('Stores','Each store has its own reports and staff. The catalog is shared.')+
+  `<div class="card" style="overflow:hidden;margin-bottom:16px"><div class="tr s-cols th"><span>Store</span><span>Manager</span><span class="x">Staff</span><span class="x">Open</span><span class="x">Out</span></div>
+  ${LOCS.map(l=>{const R=REP.filter(r=>isLive(r)&&r.loc===l.name),mg=managerOf(l.name),cand=TEAM.filter(m=>m.role!=='owner'&&m.active);return `<div class="tr s-cols"><span style="font-weight:500">${esc(l.name)}</span><span><select class="sel" style="min-height:34px;font-size:13px" data-setmgr="${esc(l.name)}" aria-label="Manager for ${esc(l.name)}"><option value="">${mg.length?'':'No manager'}</option>${cand.map(m=>`<option ${mg.includes(m.name)?'selected':''}>${esc(m.name)}</option>`).join('')}</select></span><span class="x">${TEAM.filter(m=>m.role==='employee'&&m.active&&m.locs.includes(l.name)).length}</span><span class="x">${R.length}</span><span class="x" style="color:var(--store)">${R.filter(r=>r.status==='store').length}</span></div>`;}).join('')}</div>
+  <div style="display:flex;gap:8px;max-width:440px"><input class="in" id="l-name" value="${esc(M.newLoc)}" placeholder="New store name" aria-label="New store name"><button class="btn" data-addloc>Add store</button></div>`;
 }
 /* activity */
 function activityHTML(){
   const types=['All','Reports','Catalog','Team','Exports'].concat(isOwner()?['Settings']:[]);
   const list=LOG.filter(l=>(M.logType==='All'||l.type===M.logType)&&(isOwner()?(M.loc==='all'||l.loc===M.loc||!l.loc):(CUR.locs.includes(l.loc)||l.who===CUR.name))).sort((a,b)=>ord(b)-ord(a)).slice(0,80);
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Activity</h2><div class="note">${isOwner()?'Everything that happened across the business.':'Everything that happened at '+CUR.locs.join(', ')+'.'} Entries can't be edited or deleted.</div></div></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${types.map(t=>`<button class="fchip ${M.logType===t?'on':''}" data-logtype="${t}">${t}</button>`).join('')}</div>
-  <div class="tbox">${list.map(l=>`<div class="trow" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(l.who)}</b> ${esc(l.text)}${l.loc&&isOwner()?` <span class="s" style="display:inline">· ${l.loc}</span>`:''}</span><span class="s" style="margin:0;white-space:nowrap">${when(l.day,l.min)}</span></div>`).join('')||'<div class="trow s">Nothing yet</div>'}</div>`;
+  return phead('Activity','Every report, edit, export and team change. Entries can’t be edited or deleted.')+
+  `<div class="toolbar"><div class="seg" role="group" aria-label="Type">${types.map(t=>`<button data-logtype="${t}" aria-pressed="${M.logType===t}">${t}</button>`).join('')}</div></div>
+  <div class="card cardpad" style="padding-top:4px;padding-bottom:4px"><div class="list">${list.map(l=>`<div class="li" style="align-items:flex-start"><span style="display:flex;gap:10px;align-items:flex-start"><span class="av" style="width:26px;height:26px;font-size:10px">${initials(l.who)}</span><span><b style="font-weight:500">${esc(l.who)}</b> <span class="mut">${esc(l.text)}</span>${l.loc&&isOwner()&&LOCS.length>1?` <span class="xs mut3">· ${esc(l.loc)}</span>`:''}</span></span><span class="xs mut" style="white-space:nowrap">${when(l.day,l.min)}</span></div>`).join('')||'<div class="li mut">Nothing yet</div>'}</div></div>`;
 }
 /* AI (owner) */
 function aiHTML(){
   const ai=allSubs().filter(x=>x.s.ai&&inScope(x.r.loc)),n=ai.length,pc=k=>n?Math.round(100*ai.filter(x=>x.s.ai===k).length/n):0;
-  const cols={top1:'#15803D',topk:'#60A5FA',corrected:'#D97706',manual:'#9AA3B2'};
+  const cols={top1:'var(--ink)',topk:'var(--ink3)',corrected:'var(--low)',manual:'var(--line)'},lab={top1:'First guess right',topk:'Picked from top 3',corrected:'Corrected by staff',manual:'Typed in'};
   const byCat=CATS.map(c=>{const l=ai.filter(x=>P(x.r.pid).category===c);return{c,n:l.length,parts:Object.keys(cols).map(k=>({k,v:l.filter(x=>x.s.ai===k).length}))};}).filter(x=>x.n);
   const corr=ai.filter(x=>x.s.ai==='corrected'&&x.s.sug).sort((a,b)=>ord(b.s)-ord(a.s));
   const same=x=>{const a=P(x.s.sug),b=P(x.r.pid);return norm(a.brand)===norm(b.brand)&&norm(a.name)===norm(b.name);};
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">AI accuracy</h2><div class="note">Every scan records what the AI suggested and what your team confirmed. Nothing is saved until a person confirms it.</div></div></div>
-  <div class="kpis">${[['Scans with AI',n],['First guess right',pc('top1')+'%'],['Picked from top 3',pc('topk')+'%'],['Corrected by staff',pc('corrected')+'%'],['Flavor mix-ups caught',corr.filter(same).length]].map(k=>`<div class="kpi"><div class="s" style="margin:0">${k[0]}</div><b>${k[1]}</b></div>`).join('')}</div>
-  <div class="two"><div class="card" style="display:flex;flex-direction:column;gap:12px"><b>Results by category</b><div class="legend">${Object.keys(cols).map(k=>`<span><span class="dot" style="background:${cols[k]}"></span>${{top1:'First guess right',topk:'From top 3',corrected:'Corrected',manual:'Manual entry'}[k]}</span>`).join('')}</div>
-  ${byCat.map(x=>`<div><div style="display:flex;justify-content:space-between;font-size:14px"><span>${x.c}</span><span class="s" style="margin:0">${x.n} scans</span></div><div class="stack3" role="img" aria-label="${x.c}: ${x.parts.map(p=>p.v+' '+p.k).join(', ')}">${x.parts.filter(p=>p.v).map(p=>`<i style="width:${100*p.v/x.n}%;background:${cols[p.k]}"></i>`).join('')}</div></div>`).join('')}
-  <div class="s">Glass and loose leaf rely more on manual entry, because there's little printed on them to read.</div></div>
-  <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Recent corrections</b>${corr.map(x=>{const a=P(x.s.sug),b=P(x.r.pid);return `<div class="sub"><div><div style="font-size:14px">AI said <b>${esc(pn(a)+' '+a.variant)}</b></div><div style="font-size:14px">${x.s.who} chose <b>${esc(pn(b)+' '+b.variant)}</b></div><div class="s">${x.r.loc} · ${when(x.s.day,x.s.min)}</div></div>${same(x)?'<span class="pill p-low">Flavor mix-up</span>':''}</div>`;}).join('')||'<div class="s">None yet</div>'}</div></div>`;
+  return phead('AI accuracy','What the AI suggested versus what your team confirmed. Nothing is saved until a person confirms it.')+
+  `<div class="stats"><div><span class="sm mut">First guess right</span><b>${pc('top1')}%</b></div><div><span class="sm mut">Picked from top 3</span><b>${pc('topk')}%</b></div><div><span class="sm mut">Corrected</span><b>${pc('corrected')}%</b></div><div><span class="sm mut">Flavor mix-ups caught</span><b>${corr.filter(same).length}</b></div><div><span class="sm mut">Scans</span><b>${n}</b></div></div>
+  <div class="grid2"><div class="card cardpad" style="display:flex;flex-direction:column;gap:14px"><h3 style="font-size:16px">By category</h3><div class="legend">${Object.keys(cols).map(k=>`<span><i style="background:${cols[k]}"></i>${lab[k]}</span>`).join('')}</div>
+  ${byCat.map(x=>`<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>${x.c}</span><span class="xs mut">${x.n} scans</span></div><div class="stack" role="img" aria-label="${x.c}: ${x.parts.map(p=>p.v+' '+lab[p.k]).join(', ')}">${x.parts.filter(p=>p.v).map(p=>`<i style="width:${100*p.v/x.n}%;background:${cols[p.k]}"></i>`).join('')}</div></div>`).join('')}
+  <span class="xs mut">Glass and loose leaf rely more on typing because there's little printed on them.</span></div>
+  <div class="card cardpad"><h3 style="font-size:16px">Recent corrections</h3><div class="list" style="margin-top:6px">${corr.map(x=>{const a=P(x.s.sug),b=P(x.r.pid);return `<div class="li" style="align-items:flex-start"><span class="sm"><span class="mut">AI said</span> ${esc(a.variant)} <span class="mut">→</span> <b style="font-weight:500">${esc(b.variant)}</b><span class="xs mut" style="display:block">${esc(pn(b))} · ${esc(x.s.who)} · ${when(x.s.day,x.s.min)}</span></span>${same(x)?'<span class="tag">Flavor mix-up</span>':''}</div>`;}).join('')||'<div class="li mut">None yet</div>'}</div></div></div>`;
 }
 /* database (owner) */
 function dbTables(){
   return {
-  inventory_reports:{cols:['id','product','variant','location','status','state','submissions','people','first reported','last reported'],rows:REP.filter(r=>r.subs.length).map(r=>{const p=P(r.pid);return [r.id,pn(p),p.variant,r.loc,ST[r.status].label,r.state,r.subs.length,r.people.length,when(r.subs[r.subs.length-1].day,r.subs[r.subs.length-1].min),when(r.last.day,r.last.min)];})},
-  report_submissions:{cols:['report','product','variant','location','employee','when','status','AI outcome','note'],rows:allSubs().sort((a,b)=>ord(b.s)-ord(a.s)).map(({r,s})=>{const p=P(r.pid);return [r.id,pn(p),p.variant,r.loc,s.who,when(s.day,s.min),ST[s.status].label,s.ai||'reported again',s.note||''];})},
+  inventory_reports:{cols:['id','product','variant','store','status','state','submissions','people','first reported','last reported'],rows:REP.filter(r=>r.subs.length).map(r=>{const p=P(r.pid);return [r.id,pn(p),p.variant,r.loc,ST[r.status].label,r.state,r.subs.length,r.people.length,when(r.subs[r.subs.length-1].day,r.subs[r.subs.length-1].min),when(r.last.day,r.last.min)];})},
+  report_submissions:{cols:['report','product','variant','store','employee','when','status','AI outcome','note'],rows:allSubs().sort((a,b)=>ord(b.s)-ord(a.s)).map(({r,s})=>{const p=P(r.pid);return [r.id,pn(p),p.variant,r.loc,s.who,when(s.day,s.min),ST[s.status].label,s.ai||'reported again',s.note||''];})},
   store_products:{cols:['id','brand','product','variant','size','strength','category','barcode','active','added by','added via','needs review'],rows:CAT.map(p=>[p.id,p.brand,p.name,p.variant,p.size,p.strength,p.category,p.barcode?'linked':'',p.merged?'merged':p.active?'yes':'no',p.addedBy||'',p.via||'',p.review?'yes':''])},
-  business_members:{cols:['name','email','role','locations','active','last active'],rows:TEAM.map(m=>[m.name,m.email,ROLE[m.role],locsText(m.locs),m.active?'yes':'no',m.last])},
+  business_members:{cols:['name','email','role','stores','active','last active'],rows:TEAM.map(m=>[m.name,m.email,ROLE[m.role],locsText(m.locs),m.active?'yes':'no',m.last])},
   join_codes:{cols:['code','for','role','stores','created by','status'],rows:CODES.slice().reverse().map(c=>{const st=codeState(c);return ['••••-'+c.code.slice(5),c.for||'',ROLE[c.role],locsText(c.locs),c.by,st==='used'?'used by '+c.usedBy:st==='waiting'?'waiting ('+(7-c.day)+' days left)':st];})},
   store_locations:{cols:['name','manager','active staff'],rows:LOCS.map(l=>[l.name,managerOf(l.name).join(', '),TEAM.filter(m=>m.active&&m.role==='employee'&&m.locs.includes(l.name)).length])},
-  activity_logs:{cols:['when','who','type','location','action'],rows:LOG.slice().sort((a,b)=>ord(b)-ord(a)).map(l=>[when(l.day,l.min),l.who,l.type,l.loc||'Business',l.text])}};
+  activity_logs:{cols:['when','who','type','store','action'],rows:LOG.slice().sort((a,b)=>ord(b)-ord(a)).map(l=>[when(l.day,l.min),l.who,l.type,l.loc||'Business',l.text])}};
 }
 function dbShell(){
   const T=dbTables();
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Database</h2><div class="note">Owner only. Every record your business has, table by table. Read-only, filtered to this business.</div></div></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${Object.keys(T).map(k=>`<button class="fchip ${M.dbt===k?'on':''}" data-dbt="${k}">${k} <span class="s" style="display:inline">${T[k].rows.length}</span></button>`).join('')}</div>
-  <div class="tbox"><div class="filters"><input class="in" id="db-q" value="${esc(M.dbq)}" placeholder="Search this table" aria-label="Search this table"><button class="ghost sm" id="db-copy">Copy as CSV</button><span class="s" id="db-msg"></span></div><div class="scroll" id="db-body"></div><div class="note" id="db-count" style="padding:10px 14px"></div></div>`;
+  return phead('Database','Every record in your business, read-only.')+
+  `<div class="toolbar"><select class="sel" id="db-t" aria-label="Table" style="width:auto;flex:0 0 auto">${Object.keys(T).map(k=>`<option value="${k}" ${M.dbt===k?'selected':''}>${k} (${T[k].rows.length})</option>`).join('')}</select><input class="in" id="db-q" value="${esc(M.dbq)}" placeholder="Search this table" aria-label="Search this table"><button class="btn2" id="db-copy">${ic('copy')}Copy CSV</button><span class="sm mut" id="db-msg"></span></div>
+  <div class="card" style="overflow-x:auto" id="db-body"></div><div class="xs mut" id="db-count" style="margin-top:10px"></div>`;
 }
 function renderDb(){
   const t=dbTables()[M.dbt],q=M.dbq.trim().toLowerCase(),rows=t.rows.filter(r=>!q||r.join(' ').toLowerCase().includes(q));
-  $('db-body').innerHTML=`<table class="db"><thead><tr>${t.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,200).map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  $('db-count').textContent=rows.length+' of '+t.rows.length+' records'+(rows.length>200?' · showing the first 200':'');
+  $('db-body').innerHTML=`<table class="dbt"><thead><tr>${t.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,200).map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  $('db-count').textContent=rows.length+' of '+t.rows.length+' records'+(rows.length>200?' · first 200 shown':'');
   $('db-copy').onclick=()=>copy(csvOf(t.cols,rows),$('db-msg'),rows.length);
 }
 /* settings (owner) */
 function settingsHTML(){
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Settings</h2><div class="note">Owner only. These apply to every location.</div></div></div>
-  <div class="card" style="max-width:760px">
-  <div class="setrow"><label class="field" style="flex:1 1 260px">Business name<input id="s-name" value="${esc(SET.name)}"></label></div>
-  <div class="setrow"><span><b>Daily AI scan limit</b><span class="s" style="display:block">Caps AI cost per day. After the limit, staff pick products from search.</span></span><input class="in" id="s-cap" type="number" min="50" step="50" value="${SET.cap}" style="width:120px" aria-label="Daily AI scan limit"></div>
-  <div class="setrow"><span><b>Keep photos for</b><span class="s" style="display:block">Older photos are deleted automatically.</span></span><select class="sel" id="s-ret">${['90 days after a report closes','180 days after a report closes','1 year after a report closes','Forever'].map(o=>`<option ${SET.retention===o?'selected':''}>${o}</option>`).join('')}</select></div>
-  <div class="setrow"><span><b>Managers must use a password</b><span class="s" style="display:block">Turns off email-link sign-in for managers.</span></span><button class="tog" role="switch" aria-checked="${SET.mgrPwd}" aria-label="Managers must use a password" data-set="mgrPwd"></button></div>
-  <div class="setrow" style="border-bottom:0"><span><b>Shared store tablet with employee PINs</b><span class="s" style="display:block">Staff sign in with a 4-digit PIN instead of their own email.</span></span><button class="tog" role="switch" aria-checked="${SET.empPin}" aria-label="Shared store tablet with employee PINs" data-set="empPin"></button></div>
-  <button class="btn sm" data-savesettings style="margin-top:8px">Save settings</button></div>`;
+  return phead('Settings','These apply to every store.',`<button class="btn" data-savesettings>Save</button>`)+
+  `<div class="card" style="max-width:760px">
+  <div class="setrow"><label class="fld" style="flex:1 1 260px;color:var(--ink);font-size:14px;font-weight:500">Business name<input class="in" id="s-name" value="${esc(SET.name)}"></label></div>
+  <div class="setrow"><span><b style="font-weight:500">Daily AI scan limit</b><span class="sm mut" style="display:block">After the limit, staff pick products from search.</span></span><input class="in" id="s-cap" type="number" min="50" step="50" value="${SET.cap}" style="width:120px" aria-label="Daily AI scan limit"></div>
+  <div class="setrow"><span><b style="font-weight:500">Keep photos for</b><span class="sm mut" style="display:block">Older photos are deleted automatically.</span></span><select class="sel" id="s-ret" style="width:auto">${['90 days after a report closes','180 days after a report closes','1 year after a report closes','Forever'].map(o=>`<option ${SET.retention===o?'selected':''}>${o}</option>`).join('')}</select></div>
+  <div class="setrow"><span><b style="font-weight:500">Managers sign in with a password</b><span class="sm mut" style="display:block">Turns off email-link sign-in for managers.</span></span><button class="tog" role="switch" aria-checked="${SET.mgrPwd}" aria-label="Managers sign in with a password" data-set="mgrPwd"></button></div>
+  <div class="setrow"><span><b style="font-weight:500">Shared store tablet with PINs</b><span class="sm mut" style="display:block">Staff sign in with a 4-digit PIN instead of their own email.</span></span><button class="tog" role="switch" aria-checked="${SET.empPin}" aria-label="Shared store tablet with PINs" data-set="empPin"></button></div></div>`;
 }
-$('mgr').addEventListener('click',e=>{
-  const b=e.target.closest('button,input[type=checkbox]');if(!b)return;const d=b.dataset;
-  if(d.mtab){M.tab=d.mtab;M.toast='';M.teamErr='';return renderM();}
-  if('mclose' in d){M.toast='';return renderMBody();}
-  if(d.gotoloc){M.loc=d.gotoloc;M.tab='reports';return renderM();}
-  if(d.openrep){M.sel=d.openrep;M.tab='reports';return renderM();}
-  if(d.chip){M.status=d.chip;return renderReports();}
-  if(d.row){M.sel=d.row;renderReports();if(window.innerWidth<1000)$('m-side').scrollIntoView({behavior:'smooth',block:'start'});return;}
+/* overlay layer: drawer, modal, toast */
+function renderLayer(){
+  let h='';
+  if(M.drawer){const body=M.drawer==='report'?reportDrawer():M.drawer==='addproduct'?addProductDrawer():addPersonDrawer();if(body)h+=`<div class="backdrop" data-close></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Details">${body}</aside>`;else M.drawer=null;}
+  if(M.modal)h+=`<div class="modal" data-close><div role="dialog" aria-modal="true">${M.modal==='export'?exportModal():rolesModal()}</div></div>`;
+  if(M.toast)h+=`<div class="toast" role="status">${esc(M.toast)}<button data-tclose>Dismiss</button></div>`;
+  $('layer').innerHTML=h;
+}
+const refresh=()=>{renderM();};
+function onDash(e){
+  const b=e.target.closest('button,input[type=checkbox],[data-row],[data-close]');
+  if(M.pop&&!e.target.closest('.pop,[data-pop]')){M.pop=false;if(!b||b.matches('[data-close]')){return refresh();}}
+  if(!b)return;const d=b.dataset;
+  if(b.matches('.modal,.backdrop')&&e.target!==b)return;
+  if('close' in d){M.drawer=null;M.modal=null;if(M.tab==='reports')M.sel=null;return refresh();}
+  if('tclose' in d){M.toast='';return renderLayer();}
+  if(d.mtab){M.tab=d.mtab;M.teamErr='';M.pop=false;M.drawer=null;M.modal=null;return refresh();}
+  if(d.gotoloc){M.loc=d.gotoloc;M.tab='reports';return refresh();}
+  if(d.openrep){M.sel=d.openrep;M.tab='reports';M.drawer='report';return refresh();}
+  if(d.chip){M.status=d.chip;return refresh();}
+  if('pop' in d){M.pop=!M.pop;return refresh();}
+  if('showord' in d){M.showOrdered=!M.showOrdered;return refresh();}
+  if('clearf' in d){Object.assign(M,{cat:'all',emp:'all',range:'all',group:'none',showOrdered:true});return refresh();}
   if(d.check){b.checked?M.checked.add(d.check):M.checked.delete(d.check);return renderReports();}
   if('checkall' in d){const rows=shownM();if(b.checked)rows.forEach(r=>M.checked.add(r.id));else M.checked.clear();return renderReports();}
-  if(d.bulk){if(d.bulk==='clear'){M.checked.clear();return renderReports();}const ids=[...M.checked];ids.forEach(id=>setState(REP.find(r=>r.id===id),d.bulk));M.checked.clear();if(d.bulk!=='ordered'&&ids.includes(M.sel))M.sel=null;return mtoast(ids.length+' reports marked '+d.bulk+'.');}
-  if(d.st){const r=REP.find(x=>x.id===M.sel);setState(r,d.st,$('m-reason')?$('m-reason').value:'');if(d.st!=='ordered')M.sel=null;return mtoast(`${pn(P(r.pid))} ${P(r.pid).variant}: ${d.st==='ordered'?'marked ordered':d.st==='restocked'?'restocked and closed':'dismissed'}.`);}
-  if('fixreport' in d){const v=$('m-fix').value;if(!v)return;const r=REP.find(x=>x.id===M.sel);const merged=moveReport(r,v);return mtoast(merged?'Moved and merged into the existing open report.':'Report moved to '+pn(P(v))+' '+P(v).variant+'.');}
-  if('export' in d)return exportModal();
-  if('addtoggle' in d){M.addOpen=!M.addOpen;M.err='';return renderMBody();}
-  if('addsave' in d){const np=M.np;if(!np.brand.trim()||!np.name.trim()){M.err='Brand and product are required.';return renderMBody();}
-    if(CAT.find(p=>norm(p.brand)===norm(np.brand)&&norm(p.name)===norm(np.name)&&norm(p.variant)===norm(np.variant)&&norm(p.size)===norm(np.size)&&norm(p.strength)===norm(np.strength))){M.err='That exact product already exists. Different flavors, sizes or strengths are fine.';return renderMBody();}
-    CAT.push({id:'p'+(CAT.length+1),brand:np.brand.trim(),name:np.name.trim(),variant:np.variant.trim(),size:np.size.trim(),strength:np.strength.trim(),category:np.category,barcode:false,active:true,addedBy:CUR.name,via:M.aiUsed?'AI scan':'typed in',review:false});M.aiUsed=false;M.aiNote='';
-    log(0,nowMin(),CUR.name,'Catalog',`added product ${np.brand.trim()} ${np.name.trim()} ${np.variant.trim()}`,isOwner()?null:CUR.locs[0]);M.np={brand:'',name:'',variant:'',size:'',strength:'',category:'Disposables'};M.addOpen=false;M.err='';return mtoast('Product added to the catalog.');}
-  if(d.approve){const p=P(d.approve);p.review=false;log(0,nowMin(),CUR.name,'Catalog',`approved ${pn(p)} ${p.variant} (added by ${p.addedBy})`,isOwner()?null:CUR.locs[0]);return mtoast(pn(p)+' '+p.variant+' approved.');}
-  if('aiadd' in d){if(M.aiBusy)return;M.aiBusy=true;renderMBody();setTimeout(()=>{M.aiBusy=false;M.aiUsed=true;M.np={brand:'Clipper',name:'Lighter',variant:'Metallic',size:'Regular',strength:'',category:'Lighters'};M.aiNote='AI read: Clipper · Lighter · Metallic · Regular. Check it, then save.';if(M.tab==='catalog')renderMBody();},1100);return;}
-  if(d.active){const p=P(d.active);p.active=!p.active;p.review=false;log(0,nowMin(),CUR.name,'Catalog',`marked ${pn(p)} ${p.variant} ${p.active?'active':'inactive'}`,isOwner()?null:CUR.locs[0]);return renderCatalogList();}
+  if(d.row){M.sel=d.row;M.drawer='report';M.pop=false;renderReports();return renderLayer();}
+  if(d.bulk){if(d.bulk==='clear'){M.checked.clear();return renderReports();}const ids=[...M.checked];ids.forEach(id=>{const r=REP.find(x=>x.id===id);if(r.state!==d.bulk)setState(r,d.bulk);});M.checked.clear();refresh();return mtoast(ids.length+' report'+(ids.length===1?'':'s')+' marked '+d.bulk+'.');}
+  if(d.st){const r=REP.find(x=>x.id===M.sel);setState(r,d.st,$('m-reason')?$('m-reason').value:'');if(d.st!=='ordered'){M.sel=null;M.drawer=null;}refresh();return mtoast(`${pn(P(r.pid))} ${P(r.pid).variant} ${d.st==='ordered'?'marked ordered':d.st==='restocked'?'restocked and closed':'dismissed'}.`);}
+  if('fixreport' in d){const v=$('m-fix').value;if(!v)return;const r=REP.find(x=>x.id===M.sel);const merged=moveReport(r,v);refresh();return mtoast(merged?'Moved and merged into the existing report.':'Moved to '+pn(P(v))+' '+P(v).variant+'.');}
+  if('export' in d){M.modal='export';log(0,nowMin(),CUR.name,'Exports',`exported the order sheet, ${shownM().length} reports`,M.loc==='all'?(isOwner()?null:CUR.locs[0]):M.loc);return renderLayer();}
+  if('copycsv' in d)return copy(M.csv,$('copymsg'),M.csvN);
+  if(d.modal){M.modal=d.modal;return renderLayer();}
+  if(d.drawer){M.drawer=d.drawer;M.err='';return renderLayer();}
+  if('addsave' in d){const np=M.np;if(!np.brand.trim()||!np.name.trim()){M.err='Brand and product are required.';return renderLayer();}
+    if(CAT.find(p=>norm(p.brand)===norm(np.brand)&&norm(p.name)===norm(np.name)&&norm(p.variant)===norm(np.variant)&&norm(p.size)===norm(np.size)&&norm(p.strength)===norm(np.strength))){M.err='That exact product already exists.';return renderLayer();}
+    CAT.push({id:'p'+(CAT.length+1),brand:np.brand.trim(),name:np.name.trim(),variant:np.variant.trim(),size:np.size.trim(),strength:np.strength.trim(),category:np.category,barcode:false,active:true,addedBy:CUR.name,via:M.aiUsed?'AI scan':'typed in',review:false});
+    log(0,nowMin(),CUR.name,'Catalog',`added product ${np.brand.trim()} ${np.name.trim()} ${np.variant.trim()}`,isOwner()?null:CUR.locs[0]);M.np={brand:'',name:'',variant:'',size:'',strength:'',category:'Disposables'};M.aiUsed=false;M.aiNote='';M.drawer=null;M.err='';refresh();return mtoast('Product added.');}
+  if(d.approve){const p=P(d.approve);p.review=false;log(0,nowMin(),CUR.name,'Catalog',`approved ${pn(p)} ${p.variant} (added by ${p.addedBy})`,isOwner()?null:CUR.locs[0]);refresh();return mtoast(pn(p)+' '+p.variant+' approved.');}
+  if('aiadd' in d){if(M.aiBusy)return;M.aiBusy=true;renderLayer();setTimeout(()=>{M.aiBusy=false;M.aiUsed=true;M.np={brand:'Clipper',name:'Lighter',variant:'Metallic',size:'Regular',strength:'',category:'Lighters'};M.aiNote='Demo: the AI read a sample photo. Check the details, then save.';if(M.drawer==='addproduct')renderLayer();},1100);return;}
+  if(d.active){const p=P(d.active);const wasReview=p.review;p.active=!p.active;p.review=false;log(0,nowMin(),CUR.name,'Catalog',`${wasReview?'rejected':'marked '+(p.active?'active':'inactive')} ${pn(p)} ${p.variant}`,isOwner()?null:CUR.locs[0]);return wasReview?(refresh(),mtoast('Removed from the catalog.')):renderCatalogList();}
   if(d.merge){const[k,x]=d.merge.split('|');const keep=P(k),gone=P(x);let moved=0;REP.filter(r=>r.pid===x).forEach(r=>{if(isLive(r)){moveReport(r,k);moved++;}else r.pid=k;});gone.active=false;gone.merged=true;
-    log(0,nowMin(),CUR.name,'Catalog',`merged ${pn(gone)} ${gone.variant} into ${pn(keep)} ${keep.variant}`,isOwner()?null:CUR.locs[0]);return mtoast(`Merged. ${moved} open report${moved===1?'':'s'} moved onto ${pn(keep)} ${keep.variant}.`);}
-  if('makecode' in d){const role=M.inv.role,locs=M.inv.loc==='All locations'?LOCS.map(l=>l.name):[M.inv.loc],c={code:newCode(),for:(M.inv.for||'').trim(),role,locs,day:0,by:CUR.name};CODES.push(c);M.lastCode=c.code;
-    log(0,nowMin(),CUR.name,'Team',`created join code ${c.code}${c.for?' for '+c.for:''} (${role}, ${locsText(locs)})`,locs.length===1?locs[0]:null);M.inv.for='';M.teamErr='';return renderMBody();}
-  if(d.copycode){return copy(d.copycode,$('cc-msg'),1);}
-  if(d.revoke!==undefined){const c=CODES[+d.revoke];c.revoked=true;if(M.lastCode===c.code)M.lastCode=null;log(0,nowMin(),CUR.name,'Team',`revoked join code ${c.code}`,c.locs.length===1?c.locs[0]:null);return mtoast('Code '+c.code+' revoked. It can no longer be used.');}
-  if(d.deact!==undefined){const m=TEAM[+d.deact];m.active=!m.active;log(0,nowMin(),CUR.name,'Team',`${m.active?'reactivated':'deactivated'} ${m.name}`,isOwner()?null:CUR.locs[0]);return mtoast(m.name+(m.active?' can sign in again.':' can no longer sign in.'));}
-  if(d.logtype){M.logType=d.logtype;return renderMBody();}
-  if(d.dbt){M.dbt=d.dbt;M.dbq='';return renderMBody();}
+    log(0,nowMin(),CUR.name,'Catalog',`merged ${pn(gone)} ${gone.variant} into ${pn(keep)} ${keep.variant}`,isOwner()?null:CUR.locs[0]);refresh();return mtoast(`Merged. ${moved} open report${moved===1?'':'s'} moved.`);}
+  if('makecode' in d){const role=M.inv.role,locs=M.inv.loc==='All stores'?LOCS.map(l=>l.name):[M.inv.loc],c={code:newCode(),for:(M.inv.for||'').trim(),role,locs,day:0,by:CUR.name};CODES.push(c);M.lastCode=c.code;
+    log(0,nowMin(),CUR.name,'Team',`created join code ${c.code}${c.for?' for '+c.for:''} (${role}, ${locsText(locs)})`,locs.length===1?locs[0]:null);M.inv.for='';return renderLayer();}
+  if(d.copycode)return copy(d.copycode,$('cc-msg'),1);
+  if(d.revoke!==undefined){const c=CODES[+d.revoke];c.revoked=true;if(M.lastCode===c.code)M.lastCode=null;log(0,nowMin(),CUR.name,'Team',`revoked join code ${c.code}`,c.locs.length===1?c.locs[0]:null);renderLayer();return mtoast('Code revoked.');}
+  if(d.deact!==undefined){const m=TEAM[+d.deact];m.active=!m.active;log(0,nowMin(),CUR.name,'Team',`${m.active?'reactivated':'deactivated'} ${m.name}`,isOwner()?null:CUR.locs[0]);refresh();return mtoast(m.name+(m.active?' can sign in again.':' can no longer sign in.'));}
+  if(d.logtype){M.logType=d.logtype;return refresh();}
   if(d.set){SET[d.set]=!SET[d.set];b.setAttribute('aria-checked',SET[d.set]);return;}
-  if('savesettings' in d){SET.name=$('s-name').value.trim()||SET.name;SET.cap=Math.max(50,+$('s-cap').value||SET.cap);SET.retention=$('s-ret').value;log(0,nowMin(),CUR.name,'Settings',`updated settings (AI limit ${SET.cap}/day, photos kept ${SET.retention.toLowerCase()})`,null);return renderM(),mtoast('Settings saved.');}
-  if('addloc' in d){const n=M.newLoc.trim();if(!n||LOCS.find(l=>norm(l.name)===norm(n)))return mtoast(n?'That location already exists.':'Enter a location name.');LOCS.push({name:n});TEAM.find(m=>m.role==='owner').locs.push(n);M.newLoc='';log(0,nowMin(),CUR.name,'Settings',`added location ${n}`,null);return renderM(),mtoast(n+' added. Assign a manager and invite staff.');}
-});
-$('mgr').addEventListener('input',e=>{const t=e.target;
+  if('savesettings' in d){SET.name=$('s-name').value.trim()||SET.name;SET.cap=Math.max(50,+$('s-cap').value||SET.cap);SET.retention=$('s-ret').value;log(0,nowMin(),CUR.name,'Settings',`updated settings (AI limit ${SET.cap}/day, photos kept ${SET.retention.toLowerCase()})`,null);refresh();return mtoast('Settings saved.');}
+  if('addloc' in d){const n=M.newLoc.trim();if(!n||LOCS.find(l=>norm(l.name)===norm(n)))return mtoast(n?'That store already exists.':'Enter a store name.');LOCS.push({name:n});TEAM.filter(m=>m.role==='owner').forEach(m=>m.locs.push(n));M.newLoc='';log(0,nowMin(),CUR.name,'Settings',`added store ${n}`,null);refresh();return mtoast(n+' added. Assign a manager and create join codes.');}
+}
+$('mgr').addEventListener('click',onDash);$('layer').addEventListener('click',onDash);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-row]')){e.preventDefault();e.target.click();return;}if(e.key==='Escape'&&CUR&&CUR.role!=='employee'&&(M.drawer||M.modal||M.pop)){M.drawer=null;M.modal=null;M.pop=false;refresh();}});
+function onDashInput(e){const t=e.target;
   if(t.id==='m-q'){M.q=t.value;renderReports();}
   else if(t.id==='c-q'){M.cq=t.value;renderCatalogList();}
   else if(t.id==='db-q'){M.dbq=t.value;renderDb();}
   else if(t.dataset.cnp)M.np[t.dataset.cnp]=t.value;
   else if(t.id==='i-for')M.inv.for=t.value;
-  else if(t.id==='l-name')M.newLoc=t.value;});
-$('mgr').addEventListener('change',e=>{const t=e.target;
-  if(t.id==='m-loc'){M.loc=t.value;M.sel=null;return renderMBody();}
-  if(t.id==='m-cat'){M.cat=t.value;return renderReports();}
-  if(t.id==='m-emp'){M.emp=t.value;return renderReports();}
-  if(t.id==='m-range'){M.range=t.value;return renderReports();}
-  if(t.id==='m-group'){M.group=t.value;return renderReports();}
-  if(t.id==='m-ord'){M.showOrdered=t.checked;return renderReports();}
+  else if(t.id==='l-name')M.newLoc=t.value;}
+function onDashChange(e){const t=e.target;
+  if(t.id==='m-loc'){M.loc=t.value;M.sel=null;return refresh();}
+  if(t.id==='m-cat'){M.cat=t.value;return refresh();}
+  if(t.id==='m-emp'){M.emp=t.value;return refresh();}
+  if(t.id==='m-range'){M.range=t.value;return refresh();}
+  if(t.id==='m-group'){M.group=t.value;return refresh();}
+  if(t.id==='db-t'){M.dbt=t.value;M.dbq='';return refresh();}
   if(t.dataset.cnp){M.np[t.dataset.cnp]=t.value;return;}
   if(t.id==='i-role'){M.inv.role=t.value;return;}
   if(t.id==='i-loc'){M.inv.loc=t.value;return;}
   if(t.dataset.role!==undefined){const m=TEAM[+t.dataset.role],nr=t.value;
-    if(m.role==='owner'&&nr!=='owner'&&TEAM.filter(x=>x.role==='owner'&&x.active).length===1){M.teamErr='A business must keep at least one owner. Make someone else an owner first.';return renderMBody();}
-    log(0,nowMin(),CUR.name,'Team',`changed ${m.name}'s role from ${m.role} to ${nr}`,null);m.role=nr;if(nr==='owner')m.locs=LOCS.map(l=>l.name);M.teamErr='';return mtoast(m.name+' is now '+(nr==='employee'?'an employee':nr==='owner'?'an owner':'a manager')+'.');}
-  if(t.dataset.mlocs!==undefined){const m=TEAM[+t.dataset.mlocs];m.locs=t.value==='all'?LOCS.map(l=>l.name):[t.value];log(0,nowMin(),CUR.name,'Team',`set ${m.name}'s locations to ${locsText(m.locs)}`,null);return mtoast(m.name+' now works at '+locsText(m.locs)+'.');}
+    if(m.role==='owner'&&nr!=='owner'&&TEAM.filter(x=>x.role==='owner'&&x.active).length===1){M.teamErr='A business needs at least one owner. Make someone else an owner first.';return refresh();}
+    log(0,nowMin(),CUR.name,'Team',`changed ${m.name}'s role from ${m.role} to ${nr}`,null);m.role=nr;if(nr==='owner')m.locs=LOCS.map(l=>l.name);M.teamErr='';refresh();return mtoast(m.name+' is now '+(nr==='employee'?'an employee':nr==='owner'?'an owner':'a manager')+'.');}
+  if(t.dataset.mlocs!==undefined){const m=TEAM[+t.dataset.mlocs];m.locs=t.value==='all'?LOCS.map(l=>l.name):[t.value];log(0,nowMin(),CUR.name,'Team',`set ${m.name}'s stores to ${locsText(m.locs)}`,null);refresh();return mtoast(m.name+' now works at '+locsText(m.locs)+'.');}
   if(t.dataset.setmgr){const loc=t.dataset.setmgr,n=t.value;TEAM.forEach(m=>{if(m.role==='manager'&&m.locs.includes(loc)&&m.name!==n)m.locs=m.locs.filter(l=>l!==loc);});
-    if(n){const m=TEAM.find(x=>x.name===n);if(m.role==='employee')m.role='manager';if(!m.locs.includes(loc))m.locs.push(loc);log(0,nowMin(),CUR.name,'Team',`made ${n} manager of ${loc}`,loc);return mtoast(n+' now manages '+loc+'.');}
-    return renderMBody();}
+    if(n){const m=TEAM.find(x=>x.name===n);if(m.role==='employee')m.role='manager';if(!m.locs.includes(loc))m.locs.push(loc);log(0,nowMin(),CUR.name,'Team',`made ${n} manager of ${loc}`,loc);refresh();return mtoast(n+' now manages '+loc+'.');}
+    return refresh();}
   if(t.id==='s-ret'){SET.retention=t.value;}
-});
-$('modal').addEventListener('click',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-mx')){$('modal').innerHTML='';if(M.tab==='activity')renderMBody();}});
+}
+['mgr','layer'].forEach(id=>{$(id).addEventListener('input',onDashInput);$(id).addEventListener('change',onDashChange);});
 
 /* ---------- Start ---------- */
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PROFILES[h]&&(!CUR||CUR.name!==PROFILES[h]))show(h);});
