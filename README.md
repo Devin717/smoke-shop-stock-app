@@ -20,12 +20,13 @@ Open `docs/index.html` in any browser. No build step.
 
 To host it on GitHub Pages: **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/docs`**. Pages needs a public repo on GitHub's free plan.
 
-In the demo:
+The demo opens on a profile picker. Each profile sees only what its role allows:
 
-- **Employee app:** scan with one of four demo photos (barcode match, top-3 guesses, empty display, unrecognized item) or your own photo, confirm the product, pick a status and submit. Includes a no-signal mode, a "My reports" history and status corrections.
-- **Manager dashboard:** reports with filters, grouping and bulk actions, report detail with history and product correction, order sheet export, plus Catalog, Team, Activity and AI accuracy tabs.
+- **Employee (phone app, limited):** scan with a demo photo or your own, confirm the product, pick a status and submit. A product that isn't in the catalog gets added by scanning it: the AI fills in brand, product, flavor, size, strength and category, and the employee confirms. Also includes a no-signal mode, "My reports" with status fixes, and a profile page listing what the employee can and can't do.
+- **Manager (one store):** reports for their store only, with filters, grouping, bulk actions, product correction and order sheet export. Catalog edits, approving products that staff added by scanning, and merging duplicates. Can invite and deactivate employees at their store.
+- **Owner (everything):** an overview of every location, all reports, the full team (roles, managers, locations), locations, activity, AI accuracy, settings, and a database view of every table with CSV copy.
 
-Both views share one dataset, so a report sent from the phone appears on the dashboard. Nothing is saved between page loads.
+All three profiles share one dataset, so a report sent from the phone appears on the dashboards. Nothing is saved between page loads.
 
 ## Database
 
