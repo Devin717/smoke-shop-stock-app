@@ -76,3 +76,12 @@ Every line should read `PASS` or match its `(expect …)` value. The roles are c
 8. **M7 Hardening and pilot**
 
 Later phases (not in the MVP): customer demand tracking, then distributor and warehouse integration.
+
+## Working prototype (`prototype/`)
+
+`prototype/index.html` is the live prototype published as a Claude artifact. It runs inside claude.ai and uses:
+- Claude vision to identify products from photos (matched against the catalog below)
+- A shared realtime database (business, stores, team, join codes, reports)
+- Photo storage, Excel/CSV export
+
+`prototype/catalog.js` holds the preloaded catalog: 128 items across RAZ LTX 25K (56), FEEN 50K (35) and Beri Crush 50K (37), each flavor and nicotine strength as its own item, grouped by edition and flavor family.

@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock App</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
+<style>
+/* VOICE: a premium retail tool — quiet, exact, fast.
+   IDEA: monochrome everywhere; colour is reserved for one thing, stock status.
+   PICTURE: the working product: a camera-first dark phone app and a calm back office.
+   COLOUR and TYPE: ink and paper, white on near-black for the phone; amber / blue / red only for status. Geist + Geist Mono.
+   LAYOUT: welcome → phone (centred) or dashboard (sidebar + one focused page, details in slide-overs). */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F6F4,#0E0E10);--panel:light-dark(#FFFFFF,#161618);--ink:light-dark(#111113,#F2F2F3);--ink2:light-dark(#5E6068,#A2A3AB);--ink3:light-dark(#8B8D94,#74757D);
+--line:light-dark(#E8E8E4,#26262A);--soft:light-dark(#F1F1EE,#1D1D20);--hover:light-dark(#FAFAF8,#1B1B1E);--btn:light-dark(#111113,#F2F2F3);--btnfg:light-dark(#FFFFFF,#111113);
+--low:#E09A0B;--display:#3B82F6;--store:#EF4444;--ok:#16A34A;--radius:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;letter-spacing:.02em}
+.mut{color:var(--ink2)}.mut3{color:var(--ink3)}.sm{font-size:13px}.xs{font-size:12px}.b{font-weight:600}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;background:var(--btn);color:var(--btnfg);font-weight:500;font-size:14px;white-space:nowrap}
+.btn:disabled{opacity:.35;cursor:default}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:500;font-size:14px;white-space:nowrap}
+.btn2:hover{background:var(--hover)}
+.lnk{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;min-height:32px}
+.danger{color:var(--store)}
+.in,.sel{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--panel);font-size:14px;width:100%}
+.in:focus,.sel:focus{outline:none;border-color:var(--ink)}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)}
+.fld .in,.fld .sel{color:var(--ink);font-size:15px;min-height:44px}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;white-space:nowrap}
+.st i{width:8px;height:8px;border-radius:4px;display:inline-block;flex:none}
+.st-low i{background:var(--low)}.st-display i{background:var(--display)}.st-store i{background:var(--store)}
+.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.tag.dark{background:var(--btn);color:var(--btnfg);border-color:transparent}
+.av{width:32px;height:32px;border-radius:16px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+/* top ribbon */
+.ribbon{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px max(3vw,14px);font-size:12px;color:var(--ink2);border-bottom:1px solid var(--line);background:var(--panel)}
+.ribbon .who{display:flex;align-items:center;gap:10px;color:var(--ink)}
+/* welcome */
+.welcome{min-height:calc(100vh - 41px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 16px;text-align:center;gap:28px}
+.mark{width:44px;height:44px;border-radius:12px;background:var(--btn);color:var(--btnfg);display:flex;align-items:center;justify-content:center}
+.welcome h1{font-size:clamp(32px,5vw,52px);max-width:16ch}
+.welcome p{margin:0;font-size:17px;color:var(--ink2);max-width:46ch}
+.cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.cta .btn,.cta .btn2{min-height:48px;padding:0 22px;font-size:15px}
+.demo-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.demo-row button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;background:var(--panel);font-size:14px;min-height:44px}
+.demo-row button:hover{background:var(--hover)}
+.form{width:min(440px,100%);text-align:left;display:flex;flex-direction:column;gap:14px}
+.form h1{font-size:30px}
+.note{font-size:13px;color:var(--ink2);background:var(--soft);border-radius:10px;padding:10px 12px}
+.err{font-size:13px;color:var(--store)}
+/* phone */
+.stage{padding:28px 16px 48px;display:flex;justify-content:center}
+.phone{--pbg:#0B0B0D;--pc:#161619;--pl:#26262B;--pi:#F4F4F5;--pm:#9C9CA4;width:390px;max-width:100%;height:min(844px,calc(100vh - 110px));min-height:640px;background:var(--pbg);color:var(--pi);border-radius:44px;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 0 0 8px light-dark(#1A1A1C,#2A2A2E),0 30px 60px -20px rgba(0,0,0,.45);color-scheme:dark}
+@media(max-width:600px){.stage{padding:0}.phone{border-radius:0;height:calc(100vh - 41px);box-shadow:none;width:100%}}
+.phone :focus-visible{outline-color:#fff}
+.ps{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:18px;padding:22px 20px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ph .loc{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--pm)}
+.ph select{background:none;border:0;color:var(--pi);font-size:13px;font-weight:500;padding:0}
+.pt{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.pbtn{min-height:54px;border-radius:16px;background:#F4F4F5;color:#0B0B0D;font-weight:600;font-size:16px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.pbtn:disabled{opacity:.3}
+.pbtn2{min-height:50px;border-radius:16px;border:1px solid var(--pl);font-weight:500;font-size:15px;width:100%;color:var(--pi)}
+.pback{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;color:var(--pm);font-size:15px;min-height:44px}
+.scanbtn{flex:none;height:220px;border-radius:28px;background:#F4F4F5;color:#0B0B0D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.scanbtn svg{width:44px;height:44px;stroke-width:1.5}
+.scanbtn b{font-size:22px;letter-spacing:-.02em}
+.plist{display:flex;flex-direction:column}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--pl);text-align:left;width:100%}
+.prow:last-child{border-bottom:0}
+.prow .n{font-weight:500}.prow .d{font-size:13px;color:var(--pm);margin-top:2px}
+.plabel{font-size:13px;color:var(--pm);font-weight:500}
+.pcard{background:var(--pc);border-radius:18px;padding:16px}
+.pnav{display:flex;border-top:1px solid var(--pl);flex:none;padding-bottom:6px}
+.pnav button{flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--pm)}
+.pnav button[aria-current=page]{color:var(--pi)}
+.opt{width:100%;text-align:left;border-radius:16px;background:var(--pc);padding:15px 16px;display:flex;align-items:center;gap:14px;border:1.5px solid transparent}
+.opt.on{border-color:#F4F4F5}
+.opt .st i{width:10px;height:10px;border-radius:5px}
+.pin{min-height:50px;border-radius:14px;border:1px solid var(--pl);background:var(--pc);padding:0 14px;font-size:16px;color:var(--pi);width:100%}
+.pfld{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--pm)}
+.cam{flex:1;display:flex;flex-direction:column;background:#000}
+.vf{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 45%,#232327,#050506 70%)}
+.vf img{width:100%;height:100%;object-fit:cover}
+.br{position:absolute;width:34px;height:34px;border-color:rgba(255,255,255,.85);border-style:solid;z-index:2}
+.br.a{top:22%;left:14%;border-width:2px 0 0 2px;border-radius:10px 0 0 0}.br.b{top:22%;right:14%;border-width:2px 2px 0 0;border-radius:0 10px 0 0}
+.br.c{bottom:22%;left:14%;border-width:0 0 2px 2px;border-radius:0 0 0 10px}.br.d{bottom:22%;right:14%;border-width:0 2px 2px 0;border-radius:0 0 10px 0}
+.camtop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:18px 18px;z-index:3;font-size:14px}
+.hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:3;font-size:12px;font-weight:500;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.6);white-space:nowrap;backdrop-filter:blur(6px)}
+.shots{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 4px;scroll-snap-type:x mandatory}
+.shots button{flex:none;scroll-snap-align:start;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.3;text-align:left;background:#17171A;color:#C9C9CE;border:1px solid #26262B}
+.shots button.on{background:#F4F4F5;color:#0B0B0D;border-color:#F4F4F5}
+.camctl{display:flex;align-items:center;justify-content:space-between;padding:14px 26px 22px}
+.shutter{width:74px;height:74px;border-radius:37px;border:4px solid #F4F4F5;display:flex;align-items:center;justify-content:center}
+.shutter span{width:58px;height:58px;border-radius:29px;background:#F4F4F5}
+.round{width:48px;height:48px;border-radius:24px;background:#1C1C1F;display:flex;align-items:center;justify-content:center}
+.steps{display:flex;flex-direction:column;gap:14px;font-size:15px}
+.steps div{display:flex;align-items:center;gap:12px;color:var(--pm)}
+.steps div.on{color:var(--pi)}
+.steps .tk{width:22px;height:22px;border-radius:11px;border:1.5px solid var(--pl);display:flex;align-items:center;justify-content:center}
+.steps .on .tk{background:#F4F4F5;border-color:#F4F4F5;color:#0B0B0D}
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.spec div span{display:block;font-size:12px;color:var(--pm)}.spec div b{font-weight:500}
+.conf{display:grid;grid-template-columns:90px minmax(0,1fr) 36px;gap:10px;align-items:center;font-size:13px}
+.bar{height:4px;border-radius:2px;background:var(--pl);overflow:hidden}.bar i{display:block;height:100%;background:#F4F4F5}
+.pbanner{font-size:13px;color:var(--pm);background:var(--pc);border-radius:14px;padding:12px 14px;line-height:1.45}
+.ptoast{position:absolute;left:16px;right:16px;bottom:84px;background:#F4F4F5;color:#0B0B0D;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:500;z-index:9}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;z-index:8}
+.sheet>div{background:#161619;width:100%;border-radius:26px 26px 0 0;padding:22px 20px 26px;display:flex;flex-direction:column;gap:14px;max-height:88%;overflow-y:auto}
+.grab{width:36px;height:4px;border-radius:2px;background:#3A3A40;align-self:center;margin-top:-8px}
+.tog{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none}
+.tog:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tog[aria-checked=true]{background:var(--ink)}.tog[aria-checked=true]:after{left:21px}
+.phone .tog{background:#3A3A40}.phone .tog[aria-checked=true]{background:#F4F4F5}.phone .tog[aria-checked=true]:after{background:#0B0B0D}
+@keyframes pulse{50%{opacity:.35}}.pulse{animation:pulse 1.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+/* dashboard */
+.app{display:flex;min-height:calc(100vh - 41px)}
+.side{width:236px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;padding:18px 12px;gap:4px;position:sticky;top:0;height:calc(100vh - 41px)}
+.biz{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}
+.biz .mark{width:30px;height:30px;border-radius:8px}
+.biz b{font-size:14px;line-height:1.2;display:block}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:9px;font-size:14px;color:var(--ink2);text-align:left;width:100%}
+.nav button:hover{background:var(--hover);color:var(--ink)}
+.nav button[aria-current=page]{background:var(--soft);color:var(--ink);font-weight:500}
+.nav .cnt{margin-left:auto;font-size:12px;color:var(--ink3)}
+.locsel{margin:0 4px 14px}
+.foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px 0;border-top:1px solid var(--line)}
+.main{flex:1;padding:32px clamp(16px,3.5vw,44px) 60px;max-width:1240px}
+.phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:24px}
+.phead h1{font-size:28px}
+.phead p{margin:6px 0 0;color:var(--ink2);font-size:14px}
+@media(max-width:900px){.app{flex-direction:column}.side{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);padding:12px}.biz{padding:0 4px 10px}.nav{flex-direction:row;overflow-x:auto}.nav button{flex:none;width:auto}.nav .cnt{margin-left:4px}.locsel{margin:0 0 10px}.side .foot{display:none}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:24px;overflow:hidden}
+.stats>div{padding:16px 18px;border-right:1px solid var(--line)}.stats>div:last-child{border-right:0}
+.stats b{display:block;font-size:30px;font-weight:600;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.cardpad{padding:18px 20px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.toolbar .in{flex:1 1 220px;max-width:360px}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{min-height:34px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--ink2);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tbl{width:100%}
+.tr{display:grid;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px;text-align:left;width:100%}
+.tr:last-child{border-bottom:0}
+.th{font-size:12px;color:var(--ink3);font-weight:500;padding-top:10px;padding-bottom:10px}
+button.tr:hover,.tr.click:hover{background:var(--hover)}
+.tr.sel{background:var(--soft)}
+.r-cols{grid-template-columns:24px minmax(0,2.4fr) 1.2fr .8fr 1.2fr .9fr .7fr}
+.r-cols input{width:16px;height:16px;accent-color:var(--ink)}
+.grp{padding:16px 18px 6px;font-size:12px;font-weight:600;color:var(--ink3);border-bottom:1px solid var(--line)}
+.c-cols{grid-template-columns:minmax(0,2.2fr) 1.2fr .8fr .8fr 90px}
+.t-cols{grid-template-columns:minmax(0,1.6fr) 1fr 1.2fr .7fr .9fr}
+.s-cols{grid-template-columns:1.2fr 1.4fr .6fr .7fr .7fr}
+@media(max-width:760px){.r-cols{grid-template-columns:24px minmax(0,1fr) auto}.c-cols,.t-cols,.s-cols{grid-template-columns:minmax(0,1fr) auto}.tr .x{display:none}}
+.empty{padding:48px 18px;text-align:center;color:var(--ink2)}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--soft);font-size:14px}
+.pop{position:absolute;z-index:30;top:calc(100% + 6px);right:0;width:300px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.25);padding:16px;display:flex;flex-direction:column;gap:12px}
+.backdrop{position:fixed;inset:0;background:rgba(10,10,12,.35);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);z-index:41;border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-20px 0 50px -20px rgba(0,0,0,.25)}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 24px 16px;border-bottom:1px solid var(--line)}
+.dbody{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:22px}
+.dfoot{padding:14px 24px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.sect{display:flex;flex-direction:column;gap:10px}
+.sect>h3{font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:0}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,10,12,.35)}
+.modal>div{background:var(--panel);border-radius:18px;width:min(720px,100%);max-height:88vh;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35)}
+.x-btn{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}.x-btn:hover{background:var(--soft)}
+.thumbs{display:flex;gap:8px;overflow-x:auto}
+.thumb{width:76px;height:76px;border-radius:10px;flex:none;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;color:var(--ink3);text-align:center;padding:4px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.tl{display:flex;flex-direction:column}
+.tl div{display:grid;grid-template-columns:10px minmax(0,1fr);gap:12px;font-size:13px;padding-bottom:12px;position:relative}
+.tl div:before{content:"";width:7px;height:7px;border-radius:4px;background:var(--line);margin-top:6px;box-shadow:0 0 0 3px var(--panel)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--btn);color:var(--btnfg);border-radius:12px;padding:12px 16px;font-size:14px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);box-shadow:0 18px 40px -12px rgba(0,0,0,.35)}
+.toast button{opacity:.7;font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:14px 0}
+.mini b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hb{display:grid;grid-template-columns:100px minmax(0,1fr) 28px;gap:12px;align-items:center;font-size:13px}
+.hb .bar{height:6px;background:var(--soft)}.hb .bar i{background:var(--ink)}
+.stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft)}.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink2)}.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:4px;display:inline-block}
+.list>*{border-bottom:1px solid var(--line)}.list>*:last-child{border-bottom:0}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;width:100%;text-align:left}
+.li>span:first-child{flex:1;min-width:0}.li>.st,.li>.tag{flex:none}
+.codebox{border:1px dashed var(--ink3);border-radius:14px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.codebox .mono{font-size:30px;font-weight:500}
+.dbt{width:100%;border-collapse:collapse;font-size:13px}
+.dbt th{text-align:left;font-weight:500;color:var(--ink3);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px}
+.dbt td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.setrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.perm{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px 72px;font-size:13px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+.perm span:not(:first-child){text-align:center}
+@media(max-width:600px){.rb-long,.who .role-t{display:none}.toast{left:12px;right:12px;transform:none;max-width:none;bottom:16px}.toast button{flex:none}.stats b{font-size:24px}}
+button.tag:hover{border-color:var(--ink3)}
+
+#app{min-height:calc(100vh - 44px)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+</head>
+<body>
+<div class="ribbon"><span>Stock App<span class="rb-long"> · live prototype</span></span><span class="who" id="who"></span></div>
+<div id="app"></div>
+<div id="layer"></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script>
+{
+/* ---------- Catalog: researched flavor lists (Dec 2026) ---------- */
+const LINES=[
+{id:'raz25',brand:'RAZ',line:'LTX 25K',aka:'formerly DC25000',puffs:'25,000 puffs',strength:'5%',editions:[
+ ['Core',['Blue Razz Ice','Watermelon Ice','Fire & Ice','Black & Blue Lime Ice','Orange Berry Lime Ice','Miami Mint','New York Mint',"Pink Lemonade Minty O's",'Sour Apple Ice','Wintergreen','Dragon Straw Nana','Blueberry Yummy','Razzle Dazzle','Tobacco','Georgia Peach','Sour Raspberry Watermelon','Sour Watermelon Peach','Blueberry Watermelon','Night Crawler','Black Cherry Peach','Bangin Sour Berries','Strawberry Kiwi Pear','Iced Blue Dragon','Orange Mango','Raspberry Limeade','Mango Loco','Strawberry Orange Tang','Sour Apple Watermelon','Rainbow Rain','Strawberry Burst','Cherry Strapple']],
+ ['Gush Edition',['Blue Raz Gush','Strawberry Peach Gush','Triple Berry Gush','Tropical Gush','White Grape Gush']],
+ ['Punch Edition',['Blueberry Punch','Sour Raspberry Punch','Triple Berry Punch','Orange Pineapple Punch','Hawaiian Punch']],
+ ['Frozen Edition',['Frozen Banana','Frozen Cherry Apple','Frozen Dragonfruit Lemon','Frozen Juicy Strawberry','Frozen Raspberry Watermelon']],
+ ['Clear Edition',['Clear','Clear Diamond','Clear Sapphire']],
+ ['Seasonal',['Strawberry Granola','Key Lime Pie']]],
+ alt:[['Zero Nicotine','0%',['Strawberry Burst','Razzle Dazzle','New York Mint','Blueberry Watermelon','Bangin Sour Berries']]]},
+{id:'feen50',brand:'FEEN',line:'50K',aka:'',puffs:'50,000 puffs',strength:'5%',editions:[
+ ['Core',['Blackberry Ice','Blue Razz Ice','Blueberry Lemonade','Blueberry Watermelon','Cherry Bomb','Dragon Melon','Florida Lush','Frozen Kiwi Lemonade','Frozen Pina Colada','Ice Mint','Juicy Peach Ice','Kiwi Watermelon','Mango Colada','Mexico Mango','Miami Mint','Polar Ice','Red Love','Sour Apple Ice','Strawberry Banana','Strawberry Kiwi','Strawberry Lemonade','Strawberry Mango','Strawberry Watermelon','Summer Love','Watermelon Ice','White Gummy Ice','White Peach Raspberry']]],
+ alt:[['2% Nicotine','2%',['Blackberry Ice','Blue Razz Ice','Grape Ice','Juicy Peach Ice','Mexico Mango','Miami Mint','Polar Ice','Strawberry Banana']]]},
+{id:'beri50',brand:'Beri',line:'Crush 50K',aka:'',puffs:'50,000 puffs',strength:'5%',editions:[
+ ['Core',['Banana Taffy','Blue Razz Ice','Blue Sour Beri','Cherry B-Pop','Grape Ice','Green Apple','Juicy Peach','Mango Bomb','Melon Dragon Slush','Miami Mint','OG Lemonade','Polar Ice','Sour Neon Fab','Strawberry Cream','Strawberry Watermelon','Summer Glacier','Super Mint','Triple Berry','Tropical Gummy','Watermelon Ice','Watermelon Refresh','White Strawberry']],
+ ['Winter Edition',['Alaskan Mint','Cherry Cola Gami','Cran Apple Smash','Punch Ice','White Gami']],
+ ['Summer Edition',['Berry Peach Gush','Blue Coconut','Blueberry Watermelon','Pineapple Passion Punch','Sour Watermelon Gami']]],
+ alt:[['Zero Nicotine','0%',['Blue Razz Ice','Grape Ice','Miami Mint','Strawberry Watermelon','Triple Berry']]]}];
+const FAMILIES=['Fruit','Ice & mint','Sour','Candy','Tropical','Drinks','Dessert','Clear','Tobacco'];
+function fam(f){
+  const r=[['Clear',/^Clear/],['Tobacco',/Tobacco/],['Ice & mint',/Mint|Wintergreen|Polar Ice|Glacier|Fire & Ice|Minty/],['Sour',/Sour|Bangin/],['Dessert',/Cream|Pie|Granola|Colada|Taffy/],
+    ['Drinks',/Lemonade|Limeade|Punch|Tang|Cola|Refresh/],['Candy',/Gush|Gumm|Gami|Yummy|B-Pop|Razzle|Rainbow|Night Crawler|Cherry Bomb|Love|Smash/],
+    ['Tropical',/Mango|Pineapple|Pina|Dragon|Hawaiian|Coconut|Tropical|Passion|Florida|Lush/]];
+  for(const [n,re] of r)if(re.test(f))return n;return 'Fruit';
+}
+const icy=f=>/Ice|Iced|Frozen|Polar|Glacier|Mint|Slush|Wintergreen/.test(f);
+const slug=s=>s.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function buildCatalog(){
+  const out=[];
+  for(const L of LINES){
+    for(const [ed,fl] of L.editions)for(const f of fl)out.push({id:L.id+'-'+slug(f),lineId:L.id,brand:L.brand,line:L.line,flavor:f,puffs:L.puffs,strength:L.strength,edition:ed,family:fam(f),icy:icy(f),active:true});
+    for(const [ed,st,fl] of L.alt)for(const f of fl)out.push({id:L.id+'-'+slug(f)+'-'+st.replace('%',''),lineId:L.id,brand:L.brand,line:L.line,flavor:f,puffs:L.puffs,strength:st,edition:ed,family:fam(f),icy:icy(f),active:true});
+  }
+  return out;
+}
+
+
+/* ---------- Helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={low:{label:'Running low',sub:'Still some on the shelf',rank:1},display:{label:'Shelf empty',sub:'Display is empty, may be in back stock',rank:2},store:{label:'Store is out',sub:'None left anywhere in the store',rank:3}};
+const pill=s=>ST[s]?`<span class="st st-${s}"><i></i>${ST[s].label}</span>`:'';
+const STATE={open:'Open',ordered:'Ordered',restocked:'Restocked',dismissed:'Dismissed'};
+const ROLE={owner:'Owner',manager:'Manager',employee:'Employee'};
+const AIO={top1:'AI first guess confirmed',topk:'picked from AI suggestions',corrected:'AI guess corrected',manual:'picked manually'};
+const IC={home:'<path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',scan:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',back:'<path d="m15 6-6 6 6 6"/>',right:'<path d="m9 6 6 6-6 6"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',inbox:'<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14l1 8v6H4v-6z"/>',box:'<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c1.6.6 2.6 2.2 3 5"/>',store:'<path d="M4 9 5.5 4h13L20 9"/><path d="M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11z"/><path d="M5 14v6h14v-6"/>',pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'};
+const ic=(n,c)=>`<svg class="i ${c||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const now=()=>Date.now();
+const DAY=864e5;
+const startOfDay=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime();};
+const isToday=t=>t>=startOfDay(now());
+const tfmt=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const when=t=>{if(!t)return '';const d0=startOfDay(now());if(t>=d0)return 'Today '+tfmt(t);if(t>=d0-DAY)return 'Yesterday '+tfmt(t);return new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})+' '+tfmt(t);};
+const initials=n=>(n||'?').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').toUpperCase().slice(0,2)||'?';
+const csvOf=(cols,rows)=>[cols.join(',')].concat(rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))).join('\n');
+const CODE_CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const genCode=()=>{const a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a,b=>CODE_CH[b%31]).join('');};
+const fmtCode=c=>c.slice(0,4)+'-'+c.slice(4);
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+
+/* ---------- Platform + data ---------- */
+const CAT=buildCatalog();
+let db=null,user=null,sample=null,assets=null,downloads=null;
+let ME=null,OWNER=false,AI_IMG=false,BOOT='loading',CANW=null;
+const D={config:undefined,members:{},codes:{},products:{},reports:{},subs:[],log:[]};
+const NAMES={};
+let PMAP={},PRODUCTS=[];
+function rebuildProducts(){
+  const extra=Object.entries(D.products).map(([id,p])=>({id:'x-'+id,docId:id,lineId:'staff',brand:p.brand||'',line:p.line||'',flavor:p.flavor||'',puffs:p.puffs||'',strength:p.strength||'',edition:'Added by staff',family:p.family||fam(p.flavor||''),icy:icy(p.flavor||''),active:p.active!==false,review:!!p.review,addedBy:p.addedBy,via:p.via,createdAt:p.createdAt}));
+  PRODUCTS=CAT.concat(extra);PMAP={};PRODUCTS.forEach(p=>PMAP[p.id]=p);
+}
+rebuildProducts();
+const P=id=>PMAP[id]||{id,brand:'Unknown',line:'product',flavor:'(removed)',puffs:'',strength:'',edition:'',family:'',active:false};
+const pn=p=>(p.brand+' '+p.line).trim();
+const pmeta=p=>[p.puffs,p.strength==='0%'?'Zero nicotine':p.strength].filter(Boolean).join(' · ');
+const stores=()=>(D.config&&D.config.stores)||[];
+const storeName=id=>(stores().find(s=>s.id===id)||{}).name||'Store';
+const nm=id=>id===ME?(NAMES[id]||'You'):(NAMES[id]||'Teammate');
+
+/* write queue: one write at a time */
+let WQ=Promise.resolve();
+const W=fn=>{const p=WQ.then(fn);WQ=p.catch(()=>{});return p;};
+const fail=e=>{console.error(e);toast(e&&e.code==='invalid_argument'?"You don't have permission to change this. Ask the owner to share it with you as an editor.":"Couldn't save. Check your connection and try again.");};
+function addLog(text,store){return W(()=>db.collection('log').add({at:now(),by:ME,text,store:store||null})).catch(()=>{});}
+
+/* ---------- Session / role ---------- */
+const S={tab:'',viewAs:lsGet('viewAs')||'owner',viewStore:lsGet('viewStore')||'',q:'',fstatus:'all',fcat:'all',fline:'all',frange:'all',fgroup:'none',fordered:true,pop:false,checked:new Set(),sel:null,drawer:null,modal:null,cq:'',cline:'all',cfam:'all',cedition:'all',logType:'All',inv:{label:'',role:'employee',store:''},np:{brand:'',line:'',flavor:'',puffs:'',strength:'5%'},npAI:false,npBusy:false,npNote:'',np_err:'',newStore:'',setupName:'',setupStores:'Main store',setupErr:'',joinCode:'',joinErr:'',joinBusy:false,busy:false};
+const member=()=>D.members[ME];
+function role(){if(OWNER)return S.viewAs==='owner'?'owner':S.viewAs;const m=member();return m&&m.active!==false?m.role:null;}
+function myStores(){
+  const all=stores().map(s=>s.id);
+  if(OWNER){if(S.viewAs==='owner')return all;const v=all.includes(S.viewStore)?S.viewStore:all[0];return v?[v]:[];}
+  const m=member();if(!m)return [];return (m.stores||[]).includes('*')?all:(m.stores||[]).filter(x=>all.includes(x));
+}
+const isOwnerView=()=>role()==='owner';
+
+/* ---------- Derived reports ---------- */
+let REPS=[];
+function derive(){
+  const byR={};D.subs.forEach(s=>{(byR[s.rid]=byR[s.rid]||[]).push(s);});
+  REPS=Object.entries(D.reports).map(([rid,r])=>{
+    const subs=(byR[rid]||[]).filter(s=>s.cycle===r.cycle).sort((a,b)=>b.at-a.at);
+    const status=subs.reduce((w,s)=>ST[s.status]&&(!w||ST[s.status].rank>ST[w].rank)?s.status:w,null);
+    return Object.assign({rid,subs,status,people:[...new Set(subs.map(s=>s.by))],last:subs[0]?subs[0].at:r.updatedAt,first:subs.length?subs[subs.length-1].at:r.openedAt,live:r.state==='open'||r.state==='ordered',prev:!!(r.prevClosedAt&&r.openedAt-r.prevClosedAt<30*DAY)},r);
+  }).filter(r=>!r.live||r.subs.length);
+}
+const liveIn=ids=>REPS.filter(r=>r.live&&ids.includes(r.store));
+
+/* ---------- Render core ---------- */
+let rq=false;
+function render(){if(rq)return;rq=true;const go=()=>{if(!rq)return;rq=false;draw();};requestAnimationFrame(go);setTimeout(go,60);}
+function draw(){
+  const a=document.activeElement,aid=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
+  derive();
+  $('who').innerHTML=ME&&BOOT==='ready'?`<span class="av" style="width:24px;height:24px;font-size:10px">${esc(initials(nm(ME)))}</span><span>${esc(nm(ME))}<span class="mut role-t"> · ${role()?ROLE[role()]:'Guest'}${OWNER&&S.viewAs!=='owner'?' view':''}</span></span>`:'';
+  $('app').innerHTML=page();
+  renderLayer();
+  if(aid){const el=$(aid);if(el&&el!==document.activeElement){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se);}catch(e){}}}
+  resolveNames();
+}
+let nameBusy=false;
+async function resolveNames(){
+  if(!user||nameBusy)return;
+  const ids=new Set([ME,...Object.keys(D.members),...D.subs.map(s=>s.by),...D.log.map(l=>l.by),...Object.values(D.codes).map(c=>c.createdBy),...Object.values(D.codes).map(c=>c.usedBy),...Object.values(D.reports).flatMap(r=>(r.hist||[]).map(h=>h.by)),...Object.values(D.products).map(p=>p.addedBy)].filter(Boolean));
+  const need=[...ids].filter(id=>!(id in NAMES));if(!need.length)return;
+  nameBusy=true;
+  try{const ps=await user.profiles(need);let ch=false;need.forEach(id=>{const n=(ps[id]&&ps[id].name)||'';if(NAMES[id]!==n){NAMES[id]=n;ch=true;}});if(ch)render();}catch(e){need.forEach(id=>NAMES[id]='');}
+  nameBusy=false;
+}
+let tT;function toast(m){S.toast=m;renderLayer();clearTimeout(tT);tT=setTimeout(()=>{S.toast='';renderLayer();},3600);}
+const phead=(t,s,a)=>`<div class="phead"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div>${a?`<div style="display:flex;gap:8px;flex-wrap:wrap">${a}</div>`:''}</div>`;
+const center=inner=>`<div class="welcome">${inner}</div>`;
+
+function page(){
+  if(BOOT==='noclaude')return center(`<div class="mark">${ic('scan')}</div><h1 style="font-size:32px">Open this inside Claude</h1><p>This prototype uses Claude's AI and a shared database, so it only runs when opened from claude.ai while signed in.</p>`);
+  if(BOOT==='nodb')return center(`<div class="mark">${ic('scan')}</div><h1 style="font-size:32px">Sign in to use the app</h1><p>The shared database isn't available in this view. Open the link in claude.ai while signed in.</p>`);
+  if(BOOT==='slow')return center(`<h1 style="font-size:28px">Can't reach the data yet</h1><p>Still trying. Check your connection; this page keeps retrying on its own.</p>`);
+  if(BOOT!=='ready'||D.config===undefined)return center(`<div class="mark pulse">${ic('scan')}</div><p>Loading…</p>`);
+  if(!D.config){
+    if(!OWNER)return center(`<div class="mark">${ic('scan')}</div><h1 style="font-size:32px">Not set up yet</h1><p>The owner hasn't set up this business yet. Check back soon.</p>`);
+    return setupHTML();
+  }
+  const r=role();
+  if(!r)return joinHTML();
+  if(r==='employee')return `<div class="stage"><div class="phone" id="phone">${phoneHTML()}</div></div>${OWNER?ownerViewBar():''}`;
+  return dashHTML();
+}
+function ownerViewBar(){return `<div style="display:flex;justify-content:center;gap:10px;align-items:center;padding:0 16px 30px;flex-wrap:wrap"><span class="sm mut">Owner preview:</span>${viewAsSelect()}</div>`;}
+function viewAsSelect(){
+  return `<select class="sel" id="viewas" aria-label="View as" style="width:auto;min-height:36px;font-size:13px"><option value="owner" ${S.viewAs==='owner'?'selected':''}>Owner (you)</option>${stores().map(s=>`<option value="manager|${esc(s.id)}" ${S.viewAs==='manager'&&myStores()[0]===s.id?'selected':''}>Manager view · ${esc(s.name)}</option><option value="employee|${esc(s.id)}" ${S.viewAs==='employee'&&myStores()[0]===s.id?'selected':''}>Employee view · ${esc(s.name)}</option>`).join('')}</select>`;
+}
+
+/* ---------- Setup (owner, first run) ---------- */
+function setupHTML(){
+  return center(`<div class="form"><div class="mark">${ic('scan')}</div><h1>Set up your business</h1><p class="mut" style="margin:0">You're the owner. Name your business and stores. You'll add managers and employees next with join codes.</p>
+  <label class="fld">Business name<input class="in" id="su-name" value="${esc(S.setupName)}" placeholder="e.g. Cloud Nine Smoke Shop"></label>
+  <label class="fld">Stores (one per line)<textarea class="in" id="su-stores" rows="3" style="padding:10px 12px;min-height:80px">${esc(S.setupStores)}</textarea></label>
+  ${S.setupErr?`<div class="err">${esc(S.setupErr)}</div>`:''}<button class="btn" style="min-height:48px" data-act="setup" ${S.busy?'disabled':''}>Create business</button>
+  <div class="note">The catalog comes preloaded with 128 vape items: RAZ LTX 25K, FEEN 50K and Beri Crush 50K, every flavor and nicotine strength.</div></div>`);
+}
+/* ---------- Join with a code ---------- */
+function joinHTML(){
+  return center(`<div class="form"><div class="mark">${ic('users')}</div><h1>Join ${esc(D.config.name)}</h1><p class="mut" style="margin:0">Enter the join code from your owner or manager. It sets your role and store.</p>
+  <input class="in mono" id="jc" value="${esc(S.joinCode)}" placeholder="XXXX-XXXX" aria-label="Join code" autocomplete="off" style="min-height:60px;font-size:26px;text-align:center;text-transform:uppercase">
+  ${CANW===false?'<div class="note">Your access to this app is view-only, so joining will fail. Ask the owner to share it with you as an Editor (or Contributor on a Team plan).</div>':''}${S.joinErr?`<div class="err">${esc(S.joinErr)}</div>`:''}<button class="btn" style="min-height:48px" data-act="join" ${S.joinBusy?'disabled':''}>${S.joinBusy?'Joining…':'Join'}</button></div>`);
+}
+
+/* ---------- Employee phone ---------- */
+const E={screen:'home',tab:'home',blob:null,url:null,ai:null,aiErr:'',ctl:null,chosen:null,status:null,note:'',q:'',origin:null,last:null,sel:null,np:null,busy:false,stream:''};
+const shopStore=()=>{const ms=myStores();const s=lsGet('store:'+ME);return ms.includes(s)?s:ms[0];};
+function setStore(id){lsSet('store:'+ME,id);}
+const pback=(act,l)=>`<button class="pback" data-act="${act}">${ic('back')}${l||'Back'}</button>`;
+function pnav(){return `<nav class="pnav">${[['home','Home','home'],['history','Reports','list'],['profile','Profile','user']].map(t=>`<button data-tab="${t[0]}" ${E.tab===t[0]?'aria-current="page"':''}>${ic(t[2])}${t[1]}</button>`).join('')}</nav>`;}
+const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening';};
+const mySubs=()=>D.subs.filter(s=>s.by===ME).sort((a,b)=>b.at-a.at);
+function prodRows(list,attr){return list.length?list.map(p=>`<button class="prow" data-${attr}="${esc(p.id)}"><span><span class="n" style="display:block">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="d">${esc(pmeta(p))}${p.edition&&p.edition!=='Core'?' · '+esc(p.edition):''}</span></span>${ic('right')}</button>`).join(''):'<div class="d" style="padding:14px 0;color:var(--pm)">No match. Try another word, or add it as a new product.</div>';}
+function searchList(q){q=q.trim().toLowerCase();const words=q.split(/\s+/).filter(Boolean);return PRODUCTS.filter(p=>p.active&&words.every(w=>(p.brand+' '+p.line+' '+p.flavor+' '+p.strength+' '+p.edition+' '+p.family).toLowerCase().includes(w))).slice(0,40);}
+function phoneHTML(){
+  const st=shopStore(),c=E.chosen&&P(E.chosen);let h='';
+  if(!st)return `<div class="ps"><div class="pt">No store assigned</div><div class="pbanner">Ask your owner to assign you to a store.</div></div>`;
+  if(E.screen==='home'&&E.tab==='home'){
+    const today=mySubs().filter(s=>isToday(s.at));const ms=myStores();
+    h=`<div class="ps"><div class="ph"><span class="loc">${esc(D.config.name)} · ${ms.length>1?`<select id="e-store" aria-label="Store">${ms.map(s=>`<option value="${esc(s)}" ${s===st?'selected':''}>${esc(storeName(s))}</option>`).join('')}</select>`:esc(storeName(st))}</span><span class="av" style="background:#1C1C1F;color:#F4F4F5">${esc(initials(nm(ME)))}</span></div>
+    <div class="pt">${greet()},<br>${esc((nm(ME)||'there').split(' ')[0])}</div>
+    <button class="scanbtn" data-act="cam">${ic('scan')}<b>Scan a product</b><span style="font-size:14px;color:#55555C">Running low or sold out</span></button>
+    <div style="display:flex;gap:8px"><button class="pbtn2" style="flex:1" data-act="lib">${ic('image')} Choose photo</button><button class="pbtn2" style="flex:1" data-act="find">${ic('search')} Search instead</button></div>
+    ${!AI_IMG?'<div class="pbanner">AI photo scanning isn\'t available in this view, so photos go straight to search.</div>':''}
+    <div><div class="plabel">Today</div><div class="plist">${today.slice(0,6).map(s=>{const p=P(s.pid);return `<button class="prow" data-hist="${esc(s.id)}"><span><span class="n" style="display:block">${esc(pn(p))}</span><span class="d">${esc(p.flavor)} · ${tfmt(s.at)}</span></span>${pill(s.status)}</button>`;}).join('')||'<div class="d" style="padding:14px 0;color:var(--pm)">Nothing reported yet today.</div>'}</div></div></div>${pnav()}`;
+  } else if(E.screen==='home'&&E.tab==='history'){
+    const all=mySubs();const g=[['Today',all.filter(s=>isToday(s.at))],['Earlier',all.filter(s=>!isToday(s.at))]];
+    h=`<div class="ps"><div class="pt">My reports</div>${all.length?g.map(([t,l])=>l.length?`<div><div class="plabel">${t}</div><div class="plist">${l.slice(0,60).map(s=>{const p=P(s.pid),r=D.reports[s.rid];const closed=!r||r.cycle!==s.cycle||!(r.state==='open'||r.state==='ordered');return `<button class="prow" data-hist="${esc(s.id)}"><span><span class="n" style="display:block">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="d">${esc(storeName(s.store))} · ${when(s.at)}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${pill(s.status)}<span class="d">${closed?'Closed':r.state==='ordered'?'Ordered':''}</span></span></button>`;}).join('')}</div></div>`:'').join(''):'<div class="pbanner">Reports you send show up here.</div>'}</div>${pnav()}`;
+  } else if(E.screen==='home'&&E.tab==='profile'){
+    const mg=Object.entries(D.members).filter(([id,m])=>m.role==='manager'&&m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(st))).map(([id])=>nm(id));
+    h=`<div class="ps"><div style="display:flex;align-items:center;gap:14px"><span class="av" style="width:56px;height:56px;border-radius:28px;font-size:18px;background:#1C1C1F;color:#F4F4F5">${esc(initials(nm(ME)))}</span><div><div style="font-size:22px;font-weight:600">${esc(nm(ME))}</div><div style="color:var(--pm);font-size:14px">${OWNER?'Owner, previewing the employee app':'Employee · '+esc(D.config.name)}</div></div></div>
+    <div class="pcard"><div class="plist"><div class="prow"><span class="d" style="margin:0">Stores</span><span>${esc(myStores().map(storeName).join(', '))}</span></div><div class="prow"><span class="d" style="margin:0">Manager</span><span>${esc(mg.length?mg.join(', '):'Owner')}</span></div><div class="prow"><span class="d" style="margin:0">Reports this week</span><span>${mySubs().filter(s=>s.at>now()-7*DAY).length}</span></div></div></div>
+    <div class="pbanner">You can scan and report products, add new ones with AI, and fix your own reports from today. Your manager handles ordering, exports and the team.</div></div>${pnav()}`;
+  } else if(E.screen==='ai'){
+    h=`<div class="cam"><div class="vf">${E.url?`<img src="${E.url}" alt="Your photo">`:''}<i class="br a"></i><i class="br b"></i><i class="br c"></i><i class="br d"></i>
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:4;padding:24px;text-align:center"><b style="font-size:20px" class="pulse">Identifying…</b><span style="font-size:14px;color:#C9C9CE;max-width:30ch">The AI is reading the package and matching it to your catalog. This can take up to a minute.</span><button class="pbtn2" style="width:auto;padding:0 22px" data-act="stopai">Cancel</button></div></div></div>`;
+  } else if(E.screen==='result'){
+    const a=E.ai,ms=a.matches,band=a.band,seen=a.seen||{};
+    const seenTxt=[seen.brand,seen.model,seen.flavor,seen.puffs,seen.nicotine].filter(Boolean).join(' · ');
+    const head=`${pback('home','Cancel')}<div style="display:flex;gap:12px;align-items:center">${E.url?`<img src="${E.url}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">`:''}<div><div class="pt" style="font-size:26px">${band==='high'?'Is this it?':'Which one is it?'}</div><div style="color:var(--pm);font-size:13px;margin-top:4px">${seenTxt?'AI read: '+esc(seenTxt):'AI couldn\'t read much text'}</div></div></div>${a.emptyDisplay?'<div class="pbanner">The AI sees an empty display, so Shelf empty will be pre-selected.</div>':''}${a.multipleProducts?'<div class="pbanner">The photo shows more than one product. Pick the one you mean.</div>':''}`;
+    if(band==='high'){const t=P(ms[0].id);
+      h=`<div class="ps">${head}<div class="pcard"><div style="font-size:20px;font-weight:600">${esc(pn(t))}</div><div style="font-size:18px;margin:2px 0 14px">${esc(t.flavor)}</div><div class="spec">${[['Puffs',t.puffs],['Nicotine',t.strength],['Edition',t.edition],['Flavor family',t.family]].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div><div style="margin-top:14px;font-size:12px;color:var(--pm)">AI confidence ${Math.round(ms[0].confidence*100)}%</div></div><div style="flex:1"></div><button class="pbtn" data-pick="${esc(t.id)}">Yes, that's it</button><button class="pbtn2" data-act="find">Not right</button></div>`;
+    } else if(ms.length){
+      h=`<div class="ps">${head}<div style="display:flex;flex-direction:column;gap:8px">${ms.map(m=>{const p=P(m.id);return `<button class="opt" data-pick="${esc(p.id)}"><span style="flex:1"><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span style="display:block;font-size:13px;color:var(--pm)">${esc(pmeta(p))}</span></span><span class="mono" style="font-size:13px;color:var(--pm)">${Math.round(m.confidence*100)}%</span></button>`;}).join('')}</div><div style="flex:1"></div><button class="pbtn2" data-act="find">None of these</button>${a.notInCatalog?'<button class="pbtn" data-act="newai">Add as a new product</button>':''}</div>`;
+    } else {
+      h=`<div class="ps">${head}<div class="pbanner">${a.notInCatalog?"This doesn't look like anything in your catalog yet.":"The AI couldn't match this photo to your catalog."}</div><div style="flex:1"></div>${a.notInCatalog?'<button class="pbtn" data-act="newai">Add it as a new product</button>':''}<button class="pbtn2" data-act="find">Search the catalog</button></div>`;
+    }
+  } else if(E.screen==='find'){
+    h=`<div class="ps">${pback('home','Cancel')}<div class="pt">Find the product</div>${E.aiErr?`<div class="pbanner">${esc(E.aiErr)}</div>`:''}
+    <input class="pin" id="e-q" value="${esc(E.q)}" placeholder="Brand, flavor or strength, e.g. raz blue" aria-label="Search catalog">
+    <div class="plist" id="e-res">${prodRows(searchList(E.q),'pick')}</div><button class="pbtn2" data-act="newblank">Add a new product</button></div>`;
+  } else if(E.screen==='new'){
+    const np=E.np;const F=[['brand','Brand'],['line','Product line'],['flavor','Flavor'],['puffs','Puff count'],['strength','Nicotine']];
+    h=`<div class="ps">${pback(E.ai?'result':'find')}<div><div class="pt">${E.np.fromAI?'New product found':'New product'}</div><div style="color:var(--pm);font-size:14px;margin-top:8px">${E.np.fromAI?'Filled in by the AI from your photo. Check it, then add it. Your manager approves new products.':'Type what\'s on the package. Your manager approves new products.'}</div></div>
+    ${F.map(f=>`<label class="pfld">${f[1]}<input class="pin" data-np="${f[0]}" value="${esc(np[f[0]]||'')}"></label>`).join('')}
+    <div id="np-err" style="color:#FCA5A5;font-size:13px"></div><button class="pbtn" data-act="savenew" ${E.busy?'disabled':''}>${E.busy?'Saving…':'Add product'}</button></div>`;
+  } else if(E.screen==='status'){
+    const rid=st+'__'+c.id,r=REPS.find(x=>x.rid===rid&&x.live);
+    h=`<div class="ps">${pback(E.ai?'result':'find','Change product')}<div style="display:flex;gap:12px;align-items:center">${E.url?`<img src="${E.url}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">`:''}<div><div class="pt" style="font-size:22px">${esc(pn(c))} · ${esc(c.flavor)}</div><div style="color:var(--pm);margin-top:4px;font-size:14px">${esc(pmeta(c))} · ${esc(storeName(st))}</div></div></div>
+    ${r?`<div class="pbanner">Already reported ${r.subs.length}× ${r.state==='ordered'?'and marked ordered':''}. Yours gets added to it.</div>`:''}
+    <div style="display:flex;flex-direction:column;gap:8px">${Object.keys(ST).map(k=>`<button class="opt ${E.status===k?'on':''}" data-status="${k}" aria-pressed="${E.status===k}"><span class="st st-${k}"><i></i></span><span><span style="display:block;font-weight:500">${ST[k].label}</span><span style="display:block;font-size:13px;color:var(--pm)">${ST[k].sub}</span></span></button>`).join('')}</div>
+    <input class="pin" id="e-note" value="${esc(E.note)}" placeholder="Add a note (optional)" aria-label="Note" maxlength="300">
+    <div style="flex:1"></div><button class="pbtn" data-act="submit" ${E.status&&!E.busy?'':'disabled'}>${E.busy?'Sending…':'Send report'}</button></div>`;
+  } else if(E.screen==='done'){
+    const l=E.last;
+    h=`<div class="ps"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center"><div style="width:64px;height:64px;border-radius:32px;background:#F4F4F5;color:#0B0B0D;display:flex;align-items:center;justify-content:center">${ic('check')}</div>
+    <div class="pt">Sent</div><div style="color:var(--pm)">${l.prev>0?'Added to the existing report · '+(l.prev+1)+' reports so far':'Your manager can see it now.'}</div>
+    <div class="pcard" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span><span style="display:block;font-weight:500">${esc(pn(P(l.pid)))}</span><span style="font-size:13px;color:var(--pm)">${esc(P(l.pid).flavor)}</span></span>${pill(l.status)}</div></div>
+    <button class="pbtn" data-act="cam">Scan another</button><button class="pbtn2" data-act="home">Done</button></div>`;
+  }
+  if(E.sel){const s=D.subs.find(x=>x.id===E.sel);if(s){const p=P(s.pid),r=D.reports[s.rid],live=r&&r.cycle===s.cycle&&(r.state==='open'||r.state==='ordered'),canEdit=live&&isToday(s.at);
+    h+=`<div class="sheet" data-act="closesheet"><div role="dialog" aria-label="Report details"><span class="grab"></span><div><div style="font-size:20px;font-weight:600">${esc(pn(p))} · ${esc(p.flavor)}</div><div style="color:var(--pm);font-size:14px">${esc(pmeta(p))} · ${esc(storeName(s.store))}</div></div>
+    <div style="color:var(--pm);font-size:13px">You reported it ${esc(when(s.at).toLowerCase())}.${s.note?' Note: “'+esc(s.note)+'”':''}</div>
+    ${canEdit?`<div style="display:flex;flex-direction:column;gap:6px">${Object.keys(ST).map(k=>`<button class="opt ${s.status===k?'on':''}" data-fix="${k}" style="padding:12px 14px"><span class="st st-${k}"><i></i></span><span style="font-weight:500">${ST[k].label}</span></button>`).join('')}</div>`:`<div class="pbanner">${live?"Only today's reports can be changed.":'Your manager closed this report.'}</div>`}
+    <button class="pbtn" data-again="${esc(s.pid)}">Report it again</button><button class="pbtn2" data-act="closesheet">Close</button></div></div>`;}}
+  return h;
+}
+
+/* ---------- AI recognition ---------- */
+async function shrink(file){
+  try{
+    const bmp=await createImageBitmap(file);const k=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+    const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(bmp,0,0,w,h);
+    const u=cv.toDataURL('image/jpeg',0.86),bin=atob(u.split(',')[1]),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    return arr.length?new Blob([arr],{type:'image/jpeg'}):file;
+  }catch(e){return file;}
+}
+function catalogLines(){return PRODUCTS.filter(p=>p.active).map(p=>`${p.id} | ${pn(p)} (${p.puffs}) | ${p.flavor} | ${p.strength}`).join('\n');}
+function aiPrompt(){
+  return `You identify disposable vape products in photos taken by smoke shop employees.
+
+STORE CATALOG (id | product | flavor | nicotine):
+${catalogLines()}
+
+Look at the photo. Read any visible text: brand, model, flavor name, puff count, nicotine %. Then decide which catalog items it could be.
+Rules:
+- Different flavors and different nicotine strengths are different items. Only pick an id whose flavor matches what you can see.
+- Give confidence 0.85 or higher only when the flavor name is clearly readable (or the shelf tag names it).
+- Pick the regular-strength item unless the package or tag shows 0%, "Zero Nicotine" or 2%.
+- If the photo shows an empty display slot or shelf tag, set emptyDisplay true and match the product named on the tag.
+- If it is a vape or smoke shop product that is not in the catalog, set notInCatalog true and fill suggestedNew from what you can read.
+- Use "" for anything you cannot read. Never invent text.
+
+Reply with only this JSON:
+{"seen":{"brand":"","model":"","flavor":"","puffs":"","nicotine":""},"matches":[{"id":"","confidence":0.0}],"emptyDisplay":false,"multipleProducts":false,"notInCatalog":false,"suggestedNew":{"brand":"","line":"","flavor":"","puffs":"","strength":""}}
+Give at most 3 matches, best first. matches may be empty.`;
+}
+function cleanAI(j){
+  j=j&&typeof j==='object'?j:{};const s=v=>typeof v==='string'?v.slice(0,80):'';
+  const seen=j.seen&&typeof j.seen==='object'?j.seen:{};
+  const ms=(Array.isArray(j.matches)?j.matches:[]).map(m=>({id:String(m&&m.id||''),confidence:Math.max(0,Math.min(1,Number(m&&m.confidence)||0))})).filter(m=>PMAP[m.id]&&PMAP[m.id].active);
+  const uniq=[];ms.forEach(m=>{if(!uniq.find(u=>u.id===m.id))uniq.push(m);});uniq.sort((a,b)=>b.confidence-a.confidence);
+  const top=uniq[0],sec=uniq[1];
+  const band=top&&top.confidence>=0.85&&(!sec||top.confidence-sec.confidence>=0.15)?'high':top&&top.confidence>=0.3?'medium':'low';
+  const sn=j.suggestedNew&&typeof j.suggestedNew==='object'?j.suggestedNew:{};
+  return {seen:{brand:s(seen.brand),model:s(seen.model),flavor:s(seen.flavor),puffs:s(seen.puffs),nicotine:s(seen.nicotine)},matches:band==='low'?[]:uniq.slice(0,3),allMatches:uniq.slice(0,3),band,emptyDisplay:!!j.emptyDisplay,multipleProducts:!!j.multipleProducts,notInCatalog:!!j.notInCatalog,suggestedNew:{brand:s(sn.brand),line:s(sn.line),flavor:s(sn.flavor),puffs:s(sn.puffs),strength:s(sn.strength)}};
+}
+const AIERR={not_granted:'AI scanning was not allowed, so pick the product below. Reload the page to be asked again.',not_declared:'AI isn\'t switched on for this page. Pick the product below.',images_unavailable:'Photo AI isn\'t available in this view. Pick the product below.',sampling_disabled:'AI isn\'t available on this account. Pick the product below.',rate_limited:'Too many scans at once. Wait a moment, or pick the product below.',image_rejected:'That photo couldn\'t be read. Try another photo, or pick the product below.',refused:'The AI couldn\'t help with that photo. Pick the product below.',invalid_json:'The AI\'s answer was garbled. Try the photo again, or pick the product below.',session_expired:'Your session expired. Sign in again to use AI.'};
+async function runAI(file){
+  if(E.url)URL.revokeObjectURL(E.url);
+  E.blob=await shrink(file);E.url=URL.createObjectURL(E.blob);E.ai=null;E.aiErr='';E.chosen=null;E.status=null;E.note='';E.q='';
+  if(!sample||!AI_IMG){E.aiErr=sample?'Photo AI isn\'t available in this view. Pick the product below.':'AI isn\'t available in this view. Pick the product below.';E.screen='find';return render();}
+  E.screen='ai';render();
+  const ctl=new AbortController();E.ctl=ctl;
+  try{
+    const j=await sample.json(aiPrompt(),{images:[E.blob],signal:ctl.signal,modelTier:'default'});
+    if(E.ctl!==ctl)return;E.ctl=null;
+    E.ai=cleanAI(j);E.screen='result';
+  }catch(e){
+    if(E.ctl!==ctl)return;E.ctl=null;
+    if(e&&e.code==='cancelled'){E.screen='home';}
+    else{if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(e&&e.code))AI_IMG=false;E.aiErr=AIERR[e&&e.code]||'The AI scan didn\'t finish. Try again, or pick the product below.';E.screen='find';}
+  }
+  render();
+}
+async function aiFill(file){ // manager catalog: fill new-product fields from a photo
+  const blob=await shrink(file);S.npBusy=true;S.npNote='';renderLayer();
+  try{
+    const j=await sample.json(`Read this vape or smoke shop product's packaging. Reply with only JSON {"brand":"","line":"","flavor":"","puffs":"","strength":""}. line is the model name (e.g. "LTX 25K"), puffs like "25,000 puffs", strength like "5%". Use "" for anything you can't read. Never invent text.`,{images:[blob],modelTier:'default'});
+    const s=v=>typeof v==='string'?v.slice(0,80):'';
+    S.np={brand:s(j.brand),line:s(j.line),flavor:s(j.flavor),puffs:s(j.puffs),strength:s(j.strength)||'5%'};S.npAI=true;S.npNote='Filled in by the AI. Check it, then save.';
+  }catch(e){if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(e&&e.code))AI_IMG=false;S.npNote=AIERR[e&&e.code]||"The AI couldn't read that photo. Type the details instead.";}
+  S.npBusy=false;renderLayer();
+}
+
+/* ---------- Writes ---------- */
+async function submitReport(){
+  const st=shopStore(),pid=E.chosen,rid=st+'__'+pid,status=E.status;if(!st||!pid||!status||E.busy)return;
+  E.busy=true;render();
+  try{
+    let photo=null;
+    if(E.blob&&assets){try{const up=await assets.upload(E.blob);photo=up.id;}catch(e){photo=null;}}
+    const a=E.ai,ms=a?a.allMatches:[];
+    const ai=a?{outcome:ms[0]&&ms[0].id===pid?'top1':ms.some(m=>m.id===pid)?'topk':ms.length?'corrected':'manual',suggested:ms[0]?ms[0].id:null,conf:ms[0]?ms[0].confidence:null}:null;
+    const cur=D.reports[rid],live=cur&&(cur.state==='open'||cur.state==='ordered');let cycle,prev=0;
+    if(live){cycle=cur.cycle;prev=D.subs.filter(s=>s.rid===rid&&s.cycle===cycle).length;await W(()=>db.doc('reports/'+rid).update({updatedAt:now()}));}
+    else{cycle=(cur&&cur.cycle||0)+1;await W(()=>db.doc('reports/'+rid).set({pid,store:st,state:'open',cycle,openedAt:now(),updatedAt:now(),prevClosedAt:cur&&cur.closedAt||null,hist:[]}));}
+    await W(()=>db.collection('subs').add({rid,cycle,pid,store:st,by:ME,status,note:E.note.trim().slice(0,300),at:now(),photo,ai}));
+    E.last={pid,status,prev};E.screen='done';E.ai=null;
+  }catch(e){fail(e);}
+  E.busy=false;render();
+}
+async function saveNewProduct(fromPhone){
+  const np=fromPhone?E.np:S.np;const t=k=>String(np[k]||'').trim().slice(0,80);
+  if(!t('brand')||!t('flavor'))return fromPhone?($('np-err').textContent='Brand and flavor are required.'):(S.np_err='Brand and flavor are required.',renderLayer());
+  const key=[t('brand'),t('line'),t('flavor'),t('strength')].map(x=>x.toLowerCase().replace(/[^a-z0-9%]/g,'')).join('|');
+  const dupe=PRODUCTS.find(p=>p.active&&[p.brand,p.line,p.flavor,p.strength].map(x=>x.toLowerCase().replace(/[^a-z0-9%]/g,'')).join('|')===key);
+  if(dupe){const m='Already in the catalog: '+pn(dupe)+' · '+dupe.flavor+'.';return fromPhone?($('np-err').textContent=m):(S.np_err=m,renderLayer());}
+  const body={brand:t('brand'),line:t('line'),flavor:t('flavor'),puffs:t('puffs'),strength:t('strength')||'5%',family:fam(t('flavor')),addedBy:ME,via:(fromPhone?np.fromAI:S.npAI)?'AI scan':'typed in',review:fromPhone&&!isOwnerView()&&role()!=='manager',active:true,createdAt:now()};
+  if(fromPhone){E.busy=true;render();}
+  try{
+    const ref=await W(()=>db.collection('products').add(body));
+    D.products[ref.id]=body;rebuildProducts();
+    addLog(`added product ${body.brand} ${body.line} ${body.flavor} (${body.via})`,fromPhone?shopStore():null);
+    if(fromPhone){E.busy=false;E.chosen='x-'+ref.id;E.status=E.ai&&E.ai.emptyDisplay?'display':null;E.screen='status';render();}
+    else{S.np={brand:'',line:'',flavor:'',puffs:'',strength:'5%'};S.npAI=false;S.npNote='';S.np_err='';S.drawer=null;render();toast('Product added.');}
+  }catch(e){if(fromPhone){E.busy=false;render();}fail(e);}
+}
+async function setReportState(rid,state,reason){
+  const r=D.reports[rid];if(!r)return;
+  const text=state==='ordered'?'marked ordered':state==='restocked'?'marked restocked':'dismissed'+(reason?' ('+reason+')':'');
+  const hist=(r.hist||[]).concat([{at:now(),by:ME,text}]).slice(-30);
+  const patch={state,updatedAt:now(),hist};if(state==='restocked'||state==='dismissed'){patch.closedAt=now();patch.closedBy=ME;patch.reason=reason||null;}
+  await W(()=>db.doc('reports/'+rid).update(patch));
+  addLog(`${text} · ${pn(P(r.pid))} ${P(r.pid).flavor}`,r.store);
+}
+async function moveReport(rid,newPid){
+  const r=REPS.find(x=>x.rid===rid);if(!r||newPid===r.pid)return;
+  const trid=r.store+'__'+newPid,t=D.reports[trid],tlive=t&&(t.state==='open'||t.state==='ordered');
+  let cycle;
+  if(tlive){cycle=t.cycle;await W(()=>db.doc('reports/'+trid).update({updatedAt:now(),hist:(t.hist||[]).concat([{at:now(),by:ME,text:`merged in ${r.subs.length} report${r.subs.length===1?'':'s'} from ${P(r.pid).flavor}`}]).slice(-30)}));}
+  else{cycle=(t&&t.cycle||0)+1;await W(()=>db.doc('reports/'+trid).set({pid:newPid,store:r.store,state:'open',cycle,openedAt:now(),updatedAt:now(),prevClosedAt:t&&t.closedAt||null,hist:[{at:now(),by:ME,text:`corrected from ${pn(P(r.pid))} ${P(r.pid).flavor}`}]}));}
+  for(const s of r.subs)await W(()=>db.doc('subs/'+s.id).update({rid:trid,pid:newPid,cycle,movedFrom:r.pid}));
+  await W(()=>db.doc('reports/'+rid).update({state:'dismissed',closedAt:now(),closedBy:ME,reason:'Moved to the right product',updatedAt:now(),hist:(D.reports[rid].hist||[]).concat([{at:now(),by:ME,text:'moved to '+P(newPid).flavor}]).slice(-30)}));
+  addLog(`corrected a report from ${pn(P(r.pid))} ${P(r.pid).flavor} to ${pn(P(newPid))} ${P(newPid).flavor}`,r.store);
+  S.sel=trid;
+}
+
+/* ---------- Dashboard ---------- */
+const NAV={manager:[['today','Today','home'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users'],['activity','Activity','pulse']],
+  owner:[['overview','Overview','grid'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users'],['stores','Stores','store'],['activity','Activity','pulse'],['ai','AI accuracy','spark'],['settings','Settings','gear']]};
+const multi=()=>myStores().length>1;
+function shownReps(){
+  const q=S.q.trim().toLowerCase(),ids=S.fstore&&S.fstore!=='all'&&myStores().includes(S.fstore)?[S.fstore]:myStores();
+  return liveIn(ids).filter(r=>{const p=P(r.pid);return (S.fordered||r.state==='open')&&(S.fstatus==='all'||r.status===S.fstatus)&&(S.fline==='all'||p.lineId===S.fline)&&(S.frange==='all'||(S.frange==='today'?isToday(r.last):r.last>now()-7*DAY))&&(!q||(pn(p)+' '+p.flavor+' '+p.strength).toLowerCase().includes(q));})
+   .sort((a,b)=>ST[b.status].rank-ST[a.status].rank||b.last-a.last);
+}
+function dashHTML(){
+  const nav=NAV[role()];if(!nav.find(t=>t[0]===S.tab))S.tab=nav[0][0];
+  const cnt={reports:liveIn(myStores()).filter(r=>r.state==='open').length||'',catalog:PRODUCTS.filter(p=>p.review&&p.active).length||''};
+  return `<div class="app"><aside class="side"><div class="biz"><span class="mark">${ic('scan')}</span><span><b>${esc(D.config.name)}</b><span class="xs mut">${isOwnerView()?'Owner':'Manager · '+esc(myStores().map(storeName).join(', '))}</span></span></div>
+  ${multi()?`<div class="locsel"><select class="sel" id="fstore" aria-label="Store" style="min-height:36px;font-size:13px"><option value="all">All stores</option>${myStores().map(s=>`<option value="${esc(s)}" ${S.fstore===s?'selected':''}>${esc(storeName(s))}</option>`).join('')}</select></div>`:''}
+  <nav class="nav">${nav.map(t=>`<button data-mtab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}>${ic(t[2])}${t[1]}${cnt[t[0]]?`<span class="cnt">${cnt[t[0]]}</span>`:''}</button>`).join('')}</nav>
+  <div class="foot">${OWNER?`<div style="width:100%;display:flex;flex-direction:column;gap:6px"><span class="xs mut">Preview as</span>${viewAsSelect()}</div>`:`<span class="av">${esc(initials(nm(ME)))}</span><span style="flex:1;font-size:13px"><b style="font-weight:500">${esc(nm(ME))}</b><br><span class="mut">${ROLE[role()]}</span></span>`}</div></aside>
+  <main class="main">${({overview:overviewHTML,today:overviewHTML,reports:reportsHTML,catalog:catalogHTML,team:teamHTML,stores:storesHTML,activity:activityHTML,ai:aiHTML,settings:settingsHTML}[S.tab])()}</main></div>`;
+}
+function scopeIds(){return S.fstore&&S.fstore!=='all'&&myStores().includes(S.fstore)?[S.fstore]:myStores();}
+function overviewHTML(){
+  const ids=scopeIds(),L=liveIn(ids),c=s=>L.filter(r=>r.status===s).length,today=D.subs.filter(s=>ids.includes(s.store)&&isToday(s.at));
+  const urgent=L.filter(r=>r.status==='store').sort((a,b)=>(a.state==='ordered')-(b.state==='ordered')||b.last-a.last);
+  const stale=L.filter(r=>r.state==='open'&&r.first<startOfDay(now())).length,rv=PRODUCTS.filter(p=>p.review&&p.active).length;
+  const people=[...new Set(today.map(s=>s.by))].map(id=>({id,c:today.filter(s=>s.by===id).length})).sort((a,b)=>b.c-a.c),mx=Math.max(1,...people.map(p=>p.c));
+  const storeCard=sid=>{const Sx=L.filter(r=>r.store===sid),mg=Object.entries(D.members).filter(([id,m])=>m.role==='manager'&&m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(sid))).map(([id])=>nm(id));return `<button class="card cardpad" data-gostore="${esc(sid)}" style="text-align:left"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 style="font-size:17px">${esc(storeName(sid))}</h3><span class="xs ${mg.length?'mut':'danger'}">${mg.length?esc(mg.join(', ')):'No manager'}</span></div><div class="mini"><div><span class="xs mut">Open</span><b>${Sx.length}</b></div><div><span class="xs mut">Out</span><b style="color:var(--store)">${Sx.filter(r=>r.status==='store').length}</b></div><div><span class="xs mut">Empty</span><b>${Sx.filter(r=>r.status==='display').length}</b></div><div><span class="xs mut">Low</span><b>${Sx.filter(r=>r.status==='low').length}</b></div></div><span class="xs mut">${(n=>n+' report'+(n===1?'':'s'))(today.filter(s=>s.store===sid).length)} today · ${Sx.filter(r=>r.state==='ordered').length} on order</span></button>`;};
+  const empty=!D.subs.length;
+  return phead(isOwnerView()?'Overview':'Today',esc(D.config.name)+' · '+esc(ids.map(storeName).join(', ')),`<button class="btn" data-mtab="reports">View reports</button>`)+
+  (empty?`<div class="card cardpad" style="margin-bottom:18px"><h3 style="font-size:16px">No reports yet</h3><p class="mut sm" style="margin:6px 0 12px">Reports appear here the moment an employee scans a product. ${OWNER?'Try it yourself: switch "Preview as" to an employee view, then scan a vape box.':''}</p>${isOwnerView()&&Object.keys(D.members).length===0?'<button class="btn2" data-mtab="team">Add your team</button>':''}</div>`:'')+
+  `<div class="stats"><div><span class="sm mut">Store is out</span><b style="color:var(--store)">${c('store')}</b></div><div><span class="sm mut">Shelf empty</span><b>${c('display')}</b></div><div><span class="sm mut">Running low</span><b>${c('low')}</b></div><div><span class="sm mut">Reports today</span><b>${today.length}</b></div></div>
+  ${isOwnerView()&&ids.length>1?`<div class="grid2" style="margin-bottom:16px">${ids.map(storeCard).join('')}</div>`:''}
+  <div class="grid2"><div class="card cardpad"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h3 style="font-size:16px">Out of stock now</h3><span class="xs mut">${urgent.length}</span></div>
+  <div class="list">${urgent.length?urgent.slice(0,8).map(r=>`<button class="li" data-openrep="${esc(r.rid)}"><span><span style="display:block;font-weight:500">${esc(pn(P(r.pid)))} · ${esc(P(r.pid).flavor)}</span><span class="xs mut">${ids.length>1?esc(storeName(r.store))+' · ':''}${r.subs.length} report${r.subs.length===1?'':'s'} · ${when(r.last)}</span></span><span style="display:flex;align-items:center;gap:8px">${r.state==='ordered'?'<span class="tag">Ordered</span>':''}${ic('right')}</span></button>`).join(''):'<div class="li mut">Nothing is fully out.</div>'}</div>
+  ${stale||rv?`<div class="sm mut" style="margin-top:12px;display:flex;flex-direction:column;gap:4px">${stale?`<span>${stale} report${stale===1?' has':'s have'} been open since before today without an order.</span>`:''}${rv?`<span>${rv} new product${rv===1?'':'s'} from staff to approve in <button class="lnk" data-mtab="catalog">Catalog</button>.</span>`:''}</div>`:''}</div>
+  <div class="card cardpad"><h3 style="font-size:16px;margin-bottom:14px">Team today</h3><div style="display:flex;flex-direction:column;gap:12px">${people.map(p=>`<div class="hb"><span>${esc(nm(p.id))}</span><span class="bar"><i style="width:${100*p.c/mx}%"></i></span><span style="text-align:right">${p.c}</span></div>`).join('')||'<span class="mut sm">No reports yet today.</span>'}</div></div></div>`;
+}
+function reportsHTML(){
+  const ids=scopeIds(),L=liveIn(ids),rows=shownReps(),cnt=s=>L.filter(r=>r.status===s).length;
+  [...S.checked].forEach(id=>{if(!rows.find(r=>r.rid===id))S.checked.delete(id);});
+  const fc=(S.fline!=='all')+(S.frange!=='all')+(S.fgroup!=='none')+(!S.fordered);
+  const rowH=r=>{const p=P(r.pid);return `<div class="tr r-cols click ${S.sel===r.rid?'sel':''}" data-row="${esc(r.rid)}" tabindex="0" role="button" aria-label="Open ${esc(pn(p)+' '+p.flavor)}"><input type="checkbox" data-check="${esc(r.rid)}" ${S.checked.has(r.rid)?'checked':''} aria-label="Select"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="sm mut">${esc(pmeta(p))}</span></span><span>${pill(r.status)}</span><span class="x">${r.subs.length}<span class="mut"> from ${r.people.length}</span></span><span class="x mut">${when(r.last)}</span><span class="x mut">${ids.length>1?esc(storeName(r.store)):''}</span><span class="x">${r.state==='ordered'?'<span class="tag">Ordered</span>':r.prev?'<span class="tag">Again</span>':''}</span></div>`;};
+  let body;if(S.fgroup==='none')body=rows.map(rowH).join('');else{const key=r=>S.fgroup==='line'?pn(P(r.pid)):S.fgroup==='family'?P(r.pid).family:storeName(r.store);const ks=[...new Set(rows.map(key))].sort();body=ks.map(k=>{const g=rows.filter(r=>key(r)===k);return `<div class="grp">${esc(k)} · ${g.length}</div>`+g.map(rowH).join('');}).join('');}
+  return phead('Reports','One report per product and store. New scans of the same item merge in.',`<button class="btn2" data-act="export">${ic('dl')}Export</button>`)+
+  `<div class="stats"><div><span class="sm mut">Open</span><b>${L.length}</b></div><div><span class="sm mut">Store is out</span><b style="color:var(--store)">${cnt('store')}</b></div><div><span class="sm mut">Shelf empty</span><b>${cnt('display')}</b></div><div><span class="sm mut">Running low</span><b>${cnt('low')}</b></div></div>
+  <div class="toolbar"><input class="in" id="q" value="${esc(S.q)}" placeholder="Search flavor or product" aria-label="Search reports">
+  <div class="seg" role="group" aria-label="Status">${[['all','All'],['store','Out'],['display','Empty'],['low','Low']].map(c=>`<button data-fstatus="${c[0]}" aria-pressed="${S.fstatus===c[0]}">${c[1]}</button>`).join('')}</div>
+  <div style="position:relative;margin-left:auto"><button class="btn2" data-act="pop" aria-expanded="${S.pop}">${ic('filter')}Filters${fc?' · '+fc:''}</button>${S.pop?`<div class="pop">
+  <label class="fld">Product line<select class="sel" id="fline"><option value="all">All lines</option>${LINES.map(l=>`<option value="${l.id}" ${S.fline===l.id?'selected':''}>${esc(l.brand+' '+l.line)}</option>`).join('')}<option value="staff" ${S.fline==='staff'?'selected':''}>Added by staff</option></select></label>
+  <label class="fld">Reported<select class="sel" id="frange"><option value="all">Any time</option><option value="today" ${S.frange==='today'?'selected':''}>Today</option><option value="7" ${S.frange==='7'?'selected':''}>Last 7 days</option></select></label>
+  <label class="fld">Group by<select class="sel" id="fgroup"><option value="none">Nothing</option><option value="line" ${S.fgroup==='line'?'selected':''}>Product line</option><option value="family" ${S.fgroup==='family'?'selected':''}>Flavor family</option>${ids.length>1?`<option value="store" ${S.fgroup==='store'?'selected':''}>Store</option>`:''}</select></label>
+  <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px">Include ordered<button class="tog" role="switch" aria-checked="${S.fordered}" data-act="ford" aria-label="Include ordered"></button></label>
+  ${fc?'<button class="lnk sm" style="align-self:flex-start" data-act="clearf">Clear filters</button>':''}</div>`:''}</div></div>
+  <div class="card" style="overflow:hidden">${S.checked.size?`<div class="bulk"><b style="font-weight:500">${S.checked.size} selected</b><span style="flex:1"></span><button class="btn" style="min-height:34px" data-bulk="ordered">Mark ordered</button><button class="btn2" style="min-height:34px" data-bulk="restocked">Mark restocked</button><button class="lnk sm" data-bulk="clear">Clear</button></div>`:''}
+  <div class="tr r-cols th"><input type="checkbox" data-act="checkall" ${rows.length&&rows.every(r=>S.checked.has(r.rid))?'checked':''} aria-label="Select all"><span>Product</span><span>Status</span><span class="x">Reports</span><span class="x">Last reported</span><span class="x">${ids.length>1?'Store':''}</span><span class="x"></span></div>
+  ${rows.length?body:`<div class="empty">${L.length?'No reports match these filters.':'No open reports. When staff scan products, they show up here.'}</div>`}</div><div class="xs mut" style="margin-top:10px">${rows.length} report${rows.length===1?'':'s'} · most urgent first</div>`;
+}
+function reportDrawer(){
+  const r=REPS.find(x=>x.rid===S.sel&&x.live&&myStores().includes(x.store));if(!r)return '';
+  const p=P(r.pid);
+  const tl=[...r.subs.map(s=>({at:s.at,text:`<b style="font-weight:500">${esc(nm(s.by))}</b> reported ${ST[s.status].label.toLowerCase()}${s.note?' · “'+esc(s.note)+'”':''}`})),...(r.hist||[]).map(h=>({at:h.at,text:`<b style="font-weight:500">${esc(nm(h.by))}</b> ${esc(h.text)}`}))].sort((a,b)=>b.at-a.at);
+  const others=PRODUCTS.filter(x=>x.active&&x.id!==r.pid&&(x.lineId===p.lineId||p.lineId==='staff'));
+  return `<div class="dhead"><div><div class="xs mut" style="margin-bottom:4px">${esc(p.edition)} · ${esc(storeName(r.store))}</div><h2 style="font-size:22px">${esc(pn(p))}</h2><div style="font-size:17px;margin-top:2px">${esc(p.flavor)}</div><div class="mut sm" style="margin-top:2px">${esc(pmeta(p))} · ${esc(p.family)}</div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">${pill(r.status)}<span class="tag">${STATE[r.state]}</span>${r.prev?'<span class="tag">Reported again within 30 days</span>':''}</div></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
+  <div class="dbody"><div class="sect"><h3>${r.subs.length} REPORT${r.subs.length===1?'':'S'}</h3>${r.subs.some(s=>s.photo)?`<div class="thumbs">${r.subs.filter(s=>s.photo).map(s=>`<a class="thumb" href="/_blob/${esc(s.photo)}" target="_blank" rel="noopener"><img src="/_blob/${esc(s.photo)}" alt="Photo from ${esc(nm(s.by))}"></a>`).join('')}</div>`:''}
+  <div class="list">${r.subs.map(s=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(nm(s.by))}</span><span class="xs mut">${when(s.at)} · ${s.ai?AIO[s.ai.outcome]||'':'picked manually'}${s.ai&&s.ai.outcome==='corrected'&&s.ai.suggested?' (AI said '+esc(P(s.ai.suggested).flavor)+')':''}</span></span>${pill(s.status)}</div>`).join('')}</div></div>
+  <div class="sect"><h3>HISTORY</h3><div class="tl">${tl.map(x=>`<div><span>${x.text}<span class="xs mut" style="display:block">${when(x.at)}</span></span></div>`).join('')}</div></div>
+  <div class="sect"><h3>WRONG PRODUCT?</h3><div style="display:flex;gap:8px"><select class="sel" id="mfix" aria-label="Correct product"><option value="">Pick the right flavor…</option>${others.map(o=>`<option value="${esc(o.id)}">${esc(o.flavor+' · '+o.strength+(o.edition!=='Core'?' · '+o.edition:''))}</option>`).join('')}</select><button class="btn2" data-act="move">Move</button></div><span class="xs mut">If that flavor already has an open report here, they merge.</span></div>
+  <div class="sect"><h3>DISMISS</h3><div style="display:flex;gap:8px"><select class="sel" id="mreason" aria-label="Reason"><option>Counted wrong</option><option>Not something we carry</option><option>Duplicate</option></select><button class="btn2 danger" data-state="dismissed">Dismiss</button></div></div></div>
+  <div class="dfoot"><button class="btn" style="flex:1" data-state="ordered" ${r.state==='ordered'?'disabled':''}>${r.state==='ordered'?'Ordered':'Mark ordered'}</button><button class="btn2" style="flex:1" data-state="restocked">Mark restocked</button></div>`;
+}
+function exportRows(){return shownReps().map(r=>{const p=P(r.pid);return {r,p,row:[p.brand,p.line,p.flavor,p.strength,p.puffs,p.edition,ST[r.status].label,STATE[r.state],r.subs.length,storeName(r.store),when(r.last),'']};});}
+const EXPCOLS=['Brand','Product','Flavor','Nicotine','Puffs','Edition','Status','State','Reports','Store','Last reported','Qty to order'];
+function exportModal(){
+  const rows=exportRows(),by={};rows.forEach(x=>{const k=pn(x.p);(by[k]=by[k]||[]).push(x);});
+  return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="font-size:22px">Order sheet</h2><p class="mut sm" style="margin:4px 0 0">${esc(D.config.name)} · ${esc(scopeIds().map(storeName).join(', '))} · ${rows.length} item${rows.length===1?'':'s'}</p></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
+  <div>${Object.keys(by).sort().map(k=>`<div style="margin-bottom:14px"><div class="b" style="padding-bottom:6px;border-bottom:1px solid var(--ink)">${esc(k)}</div>${by[k].map(x=>`<div class="tr" style="grid-template-columns:minmax(0,2fr) 1.2fr 70px;padding:9px 0"><span><b style="font-weight:500">${esc(x.p.flavor)}</b> <span class="mut">${esc(x.p.strength)}${x.p.edition!=='Core'?' · '+esc(x.p.edition):''}</span></span><span>${pill(x.r.status)}</span><span class="mono mut" style="text-align:right">qty ___</span></div>`).join('')}</div>`).join('')||'<div class="empty">Nothing to order right now.</div>'}</div>
+  ${rows.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${downloads?`<button class="btn" data-act="xlsx">${ic('dl')}Download Excel</button><button class="btn2" data-act="csv">${ic('dl')}Download CSV</button>`:''}<button class="btn2" data-act="copycsv">${ic('copy')}Copy CSV</button><span class="sm mut" id="expmsg"></span></div>`:''}`;
+}
+async function doExport(kind){
+  const rows=exportRows(),msg=$('expmsg'),stamp=new Date().toISOString().slice(0,10),base='order-sheet-'+stamp;
+  try{
+    if(kind==='copycsv'){await navigator.clipboard.writeText(csvOf(EXPCOLS,rows.map(x=>x.row)));msg.textContent='Copied.';return;}
+    if(kind==='csv'){await downloads.save({filename:base+'.csv',data:csvOf(EXPCOLS,rows.map(x=>x.row))});msg.textContent='Saved.';}
+    else{
+      if(!window.XLSX){msg.textContent='Excel export is still loading. Try again in a moment, or use CSV.';return;}
+      const aoa=[[D.config.name+' · Order sheet · '+new Date().toLocaleDateString()],[],EXPCOLS];
+      const by={};rows.forEach(x=>{const k=pn(x.p);(by[k]=by[k]||[]).push(x);});
+      Object.keys(by).sort().forEach(k=>{aoa.push([k]);by[k].forEach(x=>aoa.push(x.row));aoa.push([]);});
+      const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:12},{wch:26},{wch:9},{wch:14},{wch:15},{wch:13},{wch:10},{wch:8},{wch:14},{wch:18},{wch:12}];
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Order sheet');
+      const subs=D.subs.filter(s=>scopeIds().includes(s.store)).map(s=>{const p=P(s.pid);return [p.brand,p.line,p.flavor,p.strength,ST[s.status]?ST[s.status].label:'',storeName(s.store),nm(s.by),when(s.at),s.note||'',s.ai?AIO[s.ai.outcome]:'picked manually'];});
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Brand','Product','Flavor','Nicotine','Status','Store','Reported by','When','Note','AI']].concat(subs)),'All submissions');
+      const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+      await downloads.save({filename:base+'.xlsx',data:new Blob([buf])});msg.textContent='Saved.';
+    }
+    addLog(`exported the order sheet (${kind==='xlsx'?'Excel':'CSV'}, ${rows.length} items)`,null);
+  }catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelled.':e&&e.code==='rate_limited'?'A download is already waiting for you to confirm.':kind==='copycsv'?'Copying is blocked here.':"Couldn't download here. Try Copy CSV.";}
+}
+function catalogHTML(){
+  const q=S.cq.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+  const list=PRODUCTS.filter(p=>(p.active||p.lineId==='staff')&&(S.cline==='all'||p.lineId===S.cline)&&(S.cfam==='all'||p.family===S.cfam)&&words.every(w=>(p.brand+' '+p.line+' '+p.flavor+' '+p.strength+' '+p.edition).toLowerCase().includes(w)));
+  const live=liveIn(myStores()),openOf=id=>live.filter(r=>r.pid===id);
+  const rv=PRODUCTS.filter(p=>p.review&&p.active);
+  const groups=[...LINES.map(l=>({id:l.id,title:l.brand+' '+l.line,sub:l.puffs+(l.aka?' · '+l.aka:'')})),{id:'staff',title:'Added by staff',sub:'Scanned in or typed by your team'}];
+  return phead('Catalog',`${PRODUCTS.filter(p=>p.active).length} products. Every flavor and nicotine strength is its own item, so the AI never mixes them up.`,`<button class="btn" data-act="addprod">${ic('plus')}Add product</button>`)+
+  (rv.length?`<div class="card cardpad" style="margin-bottom:16px"><h3 style="font-size:16px">Waiting for approval</h3><div class="list" style="margin-top:6px">${rv.map(p=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="xs mut">${esc(pmeta(p))} · ${esc(nm(p.addedBy))} via ${esc(p.via||'')}</span></span><span style="display:flex;gap:6px"><button class="btn" style="min-height:34px" data-approve="${esc(p.docId)}">Approve</button><button class="btn2" style="min-height:34px" data-reject="${esc(p.docId)}">Reject</button></span></div>`).join('')}</div></div>`:'')+
+  `<div class="toolbar"><input class="in" id="cq" value="${esc(S.cq)}" placeholder="Search flavors" aria-label="Search catalog">
+  <select class="sel" id="cline" aria-label="Product line" style="width:auto"><option value="all">All lines</option>${groups.map(g=>`<option value="${g.id}" ${S.cline===g.id?'selected':''}>${esc(g.title)}</option>`).join('')}</select>
+  <select class="sel" id="cfam" aria-label="Flavor family" style="width:auto"><option value="all">All flavor families</option>${FAMILIES.map(f=>`<option ${S.cfam===f?'selected':''}>${f}</option>`).join('')}</select></div>
+  ${groups.map(g=>{const items=list.filter(p=>p.lineId===g.id);if(!items.length)return '';const eds=[...new Set(items.map(p=>p.edition))];
+   return `<div class="card" style="overflow:hidden;margin-bottom:16px"><div class="cardpad" style="padding-bottom:6px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="font-size:17px">${esc(g.title)}</h3><span class="xs mut">${esc(g.sub)} · ${items.length} item${items.length===1?'':'s'}</span></div>
+   ${eds.map(ed=>`<div class="grp">${esc(ed)}</div>${items.filter(p=>p.edition===ed).map(p=>{const o=openOf(p.id),worst=o.reduce((w,r)=>!w||ST[r.status].rank>ST[w].rank?r.status:w,null);return `<div class="tr c-cols" style="${p.active?'':'opacity:.5'}"><span><span style="display:block;font-weight:500">${esc(p.flavor)}${p.review?' <span class="tag">New</span>':''}</span><span class="sm mut">${esc(p.strength==='0%'?'Zero nicotine':p.strength)}${p.icy?' · icy':''}</span></span><span class="x mut">${esc(p.family)}</span><span class="x"></span><span class="x"></span><span>${worst?pill(worst):'<span class="xs mut3">—</span>'}</span></div>`;}).join('')}`).join('')}</div>`;}).join('')||'<div class="empty">No products match.</div>'}`;
+}
+function addProductDrawer(){
+  return `<div class="dhead"><div><h2 style="font-size:22px">Add product</h2><p class="mut sm" style="margin:4px 0 0">Scan the package and let the AI fill this in, or type it.</p></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
+  <div class="dbody">${sample&&AI_IMG?`<button class="btn2" style="min-height:52px" data-act="npphoto" ${S.npBusy?'disabled':''}>${ic('scan')}${S.npBusy?'<span class="pulse">Reading the photo…</span>':'Fill from a photo with AI'}</button>`:''}${S.npNote?`<div class="note">${esc(S.npNote)}</div>`:''}
+  ${[['brand','Brand'],['line','Product line'],['flavor','Flavor'],['puffs','Puff count'],['strength','Nicotine']].map(f=>`<label class="fld">${f[1]}<input class="in" id="np-${f[0]}" data-snp="${f[0]}" value="${esc(S.np[f[0]]||'')}"></label>`).join('')}
+  ${S.np_err?`<div class="err">${esc(S.np_err)}</div>`:''}</div><div class="dfoot"><button class="btn" style="flex:1" data-act="saveprod">Save product</button></div>`;
+}
+function teamHTML(){
+  const own=isOwnerView(),ms=myStores();
+  const list=Object.entries(D.members).filter(([id,m])=>own||(m.role==='employee'&&((m.stores||[]).includes('*')||(m.stores||[]).some(s=>ms.includes(s))))).sort((a,b)=>(a[1].role>b[1].role?1:-1));
+  const wk=id=>D.subs.filter(s=>s.by===id&&s.at>now()-7*DAY).length;
+  return phead('Team',own?"Decide each person's role and store. People join with a code you create.":'Employees at '+esc(ms.map(storeName).join(', '))+'.',`<button class="btn" data-act="addperson">${ic('plus')}Add person</button>`)+
+  `<div class="card" style="overflow:hidden"><div class="tr t-cols th"><span>Person</span><span>Role</span><span class="x">Store</span><span class="x">Reports · 7d</span><span class="x"></span></div>
+  ${OWNER&&own?`<div class="tr t-cols"><span style="display:flex;align-items:center;gap:10px"><span class="av">${esc(initials(nm(ME)))}</span><span style="font-weight:500">${esc(nm(ME))} <span class="mut">(you)</span></span></span><span class="sm">Owner</span><span class="x sm mut">All stores</span><span class="x">${wk(ME)}</span><span class="x"></span></div>`:''}
+  ${list.map(([id,m])=>`<div class="tr t-cols" style="${m.active===false?'opacity:.5':''}"><span style="display:flex;align-items:center;gap:10px"><span class="av">${esc(initials(nm(id)))}</span><span style="font-weight:500">${esc(nm(id))}${id===ME?' <span class="mut">(you)</span>':''}</span></span>
+  <span>${own?`<select class="sel" style="min-height:34px;font-size:13px" data-mrole="${esc(id)}" aria-label="Role"><option value="manager" ${m.role==='manager'?'selected':''}>Manager</option><option value="employee" ${m.role==='employee'?'selected':''}>Employee</option></select>`:`<span class="sm">${ROLE[m.role]}</span>`}</span>
+  <span class="x">${own?`<select class="sel" style="min-height:34px;font-size:13px" data-mstore="${esc(id)}" aria-label="Store">${stores().map(s=>`<option value="${esc(s.id)}" ${(m.stores||[]).length===1&&m.stores[0]===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}${stores().length>1?`<option value="*" ${(m.stores||[]).includes('*')?'selected':''}>All stores</option>`:''}</select>`:`<span class="sm mut">${esc((m.stores||[]).includes('*')?'All stores':(m.stores||[]).map(storeName).join(', '))}</span>`}</span>
+  <span class="x">${wk(id)}</span><span class="x">${id!==ME?`<button class="lnk xs ${m.active===false?'':'danger'}" data-mactive="${esc(id)}">${m.active===false?'Reactivate':'Deactivate'}</button>`:''}</span></div>`).join('')}
+  ${!list.length&&!(OWNER&&own)?'<div class="empty">No one yet. Create a join code to add people.</div>':''}</div>
+  <p class="sm mut" style="margin-top:12px">People need access to this app's link to join: share it from Claude's Share menu (invite them as editors), then give them their code.</p>`;
+}
+function addPersonDrawer(){
+  const own=isOwnerView(),roles=own?['employee','manager']:['employee'],ss=own?stores().map(s=>s.id).concat(stores().length>1?['*']:[]):myStores();
+  if(!roles.includes(S.inv.role))S.inv.role='employee';if(!ss.includes(S.inv.store))S.inv.store=ss[0]||'';
+  const codes=Object.entries(D.codes).filter(([c,v])=>own||(v.role==='employee'&&(v.stores||[]).some(s=>myStores().includes(s)))).sort((a,b)=>b[1].createdAt-a[1].createdAt);
+  const state=v=>v.revoked?'revoked':v.usedBy?'used':v.expiresAt<now()?'expired':'waiting';
+  const lc=S.lastCode&&D.codes[S.lastCode]?S.lastCode:null;
+  return `<div class="dhead"><div><h2 style="font-size:22px">Add a person</h2><p class="mut sm" style="margin:4px 0 0">Create a join code with their role and store. They open this app's link and enter it.</p></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
+  <div class="dbody">${lc?`<div class="codebox"><span class="xs mut">${D.codes[lc].label?'Code for '+esc(D.codes[lc].label):'New code'}</span><span class="mono">${fmtCode(lc)}</span><span class="xs mut">${ROLE[D.codes[lc].role]} · ${esc((D.codes[lc].stores||[]).includes('*')?'All stores':(D.codes[lc].stores||[]).map(storeName).join(', '))} · works once · 7 days</span><button class="btn2" style="min-height:34px;margin-top:6px" data-act="copycode">${ic('copy')}Copy</button><span class="xs mut" id="ccmsg"></span></div>`:''}
+  <div class="sect"><label class="fld">Name (optional)<input class="in" id="inv-label" value="${esc(S.inv.label)}" placeholder="Who's it for?" maxlength="40"></label>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="fld">Role<select class="sel" id="inv-role">${roles.map(r=>`<option value="${r}" ${S.inv.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select></label>
+  <label class="fld">Store<select class="sel" id="inv-store">${ss.map(s=>`<option value="${esc(s)}" ${S.inv.store===s?'selected':''}>${esc(s==='*'?'All stores':storeName(s))}</option>`).join('')}</select></label></div>
+  <button class="btn" style="min-height:44px" data-act="makecode" ${S.busy?'disabled':''}>Create join code</button></div>
+  <div class="sect"><h3>CODES</h3><div class="list">${codes.map(([c,v])=>{const st=state(v);return `<div class="li"><span><span class="mono" style="font-size:14px">${fmtCode(c)}</span>${v.label?` <span class="sm mut">· ${esc(v.label)}</span>`:''}<span class="xs mut" style="display:block">${ROLE[v.role]} · ${esc((v.stores||[]).includes('*')?'All stores':(v.stores||[]).map(storeName).join(', '))} · ${st==='waiting'?'expires '+new Date(v.expiresAt).toLocaleDateString():st==='used'?'used by '+esc(nm(v.usedBy)):st}</span></span>${st==='waiting'?`<button class="lnk xs danger" data-revoke="${esc(c)}">Revoke</button>`:''}</div>`;}).join('')||'<div class="li mut sm">No codes yet</div>'}</div></div></div>`;
+}
+function storesHTML(){
+  return phead('Stores','Each store has its own reports and staff. The catalog is shared.')+
+  `<div class="card" style="overflow:hidden;margin-bottom:16px"><div class="tr s-cols th"><span>Store</span><span>Manager</span><span class="x">Staff</span><span class="x">Open</span><span class="x">Out</span></div>
+  ${stores().map(s=>{const R=liveIn([s.id]),inS=([id,m])=>m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(s.id));const mg=Object.entries(D.members).filter(x=>x[1].role==='manager'&&inS(x)).map(([id])=>nm(id));return `<div class="tr s-cols"><span><input class="in" style="min-height:34px;font-weight:500" data-rename="${esc(s.id)}" value="${esc(s.name)}" aria-label="Store name"></span><span class="sm ${mg.length?'':'danger'}">${esc(mg.join(', ')||'No manager')}</span><span class="x">${Object.entries(D.members).filter(x=>x[1].role==='employee'&&inS(x)).length}</span><span class="x">${R.length}</span><span class="x" style="color:var(--store)">${R.filter(r=>r.status==='store').length}</span></div>`;}).join('')}</div>
+  <div style="display:flex;gap:8px;max-width:440px"><input class="in" id="newstore" value="${esc(S.newStore)}" placeholder="New store name" aria-label="New store name" maxlength="40"><button class="btn" data-act="addstore">Add store</button></div><p class="xs mut">To make someone a store's manager, set their role and store in Team.</p>`;
+}
+function activityHTML(){
+  const ids=myStores(),list=D.log.concat(D.subs.map(s=>({at:s.at,by:s.by,store:s.store,text:`reported ${pn(P(s.pid))} ${P(s.pid).flavor} as ${ST[s.status]?ST[s.status].label.toLowerCase():'?'}`}))).filter(l=>isOwnerView()||ids.includes(l.store)||l.by===ME).sort((a,b)=>b.at-a.at);
+  return phead('Activity','Every report, edit, export and team change.')+`<div class="card cardpad" style="padding-top:4px;padding-bottom:4px"><div class="list">${list.slice(0,150).map(l=>`<div class="li" style="align-items:flex-start"><span style="display:flex;gap:10px;align-items:flex-start"><span class="av" style="width:26px;height:26px;font-size:10px">${esc(initials(nm(l.by)))}</span><span><b style="font-weight:500">${esc(nm(l.by))}</b> <span class="mut">${esc(l.text)}</span>${l.store&&stores().length>1?` <span class="xs mut3">· ${esc(storeName(l.store))}</span>`:''}</span></span><span class="xs mut" style="white-space:nowrap">${when(l.at)}</span></div>`).join('')||'<div class="li mut">Nothing yet.</div>'}</div></div>`;
+}
+function aiHTML(){
+  const ai=D.subs.filter(s=>s.ai),n=ai.length,pc=k=>n?Math.round(100*ai.filter(s=>s.ai.outcome===k).length/n):0;
+  const cols={top1:'var(--ink)',topk:'var(--ink3)',corrected:'var(--low)',manual:'var(--line)'},lab={top1:'First guess right',topk:'From AI suggestions',corrected:'Corrected',manual:'Picked manually'};
+  const byL=[...LINES.map(l=>({id:l.id,t:l.brand+' '+l.line})),{id:'staff',t:'Added by staff'}].map(l=>{const x=ai.filter(s=>P(s.pid).lineId===l.id);return {t:l.t,n:x.length,parts:Object.keys(cols).map(k=>({k,v:x.filter(s=>s.ai.outcome===k).length}))};}).filter(x=>x.n);
+  const corr=ai.filter(s=>s.ai.outcome==='corrected'&&s.ai.suggested).slice(0,12);
+  return phead('AI accuracy','What the AI suggested from each photo versus what your team confirmed.')+
+  (n?`<div class="stats"><div><span class="sm mut">AI scans</span><b>${n}</b></div><div><span class="sm mut">First guess right</span><b>${pc('top1')}%</b></div><div><span class="sm mut">From suggestions</span><b>${pc('topk')}%</b></div><div><span class="sm mut">Corrected</span><b>${pc('corrected')}%</b></div></div>
+  <div class="grid2"><div class="card cardpad" style="display:flex;flex-direction:column;gap:14px"><h3 style="font-size:16px">By product line</h3><div class="legend">${Object.keys(cols).map(k=>`<span><i style="background:${cols[k]}"></i>${lab[k]}</span>`).join('')}</div>${byL.map(x=>`<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>${esc(x.t)}</span><span class="xs mut">${x.n} scans</span></div><div class="stack" role="img" aria-label="${esc(x.t)}">${x.parts.filter(p=>p.v).map(p=>`<i style="width:${100*p.v/x.n}%;background:${cols[p.k]}"></i>`).join('')}</div></div>`).join('')}</div>
+  <div class="card cardpad"><h3 style="font-size:16px">Recent corrections</h3><div class="list" style="margin-top:6px">${corr.map(s=>`<div class="li" style="align-items:flex-start"><span class="sm"><span class="mut">AI said</span> ${esc(P(s.ai.suggested).flavor)} <span class="mut">→</span> <b style="font-weight:500">${esc(P(s.pid).flavor)}</b><span class="xs mut" style="display:block">${esc(pn(P(s.pid)))} · ${esc(nm(s.by))} · ${when(s.at)}</span></span></div>`).join('')||'<div class="li mut">None yet.</div>'}</div></div></div>`:`<div class="card cardpad"><p class="mut" style="margin:0">No AI scans yet. Accuracy shows up after staff scan products with photos.</p></div>`);
+}
+function settingsHTML(){
+  return phead('Settings','Business details.',`<button class="btn" data-act="savesettings">Save</button>`)+`<div class="card" style="max-width:760px"><div class="setrow"><label class="fld" style="flex:1 1 260px;color:var(--ink);font-size:14px;font-weight:500">Business name<input class="in" id="set-name" value="${esc(D.config.name)}" maxlength="60"></label></div>
+  <div class="setrow"><span><b style="font-weight:500">AI scanning</b><span class="sm mut" style="display:block">Each scan runs on the signed-in person's own Claude account.</span></span><span class="tag">${sample&&AI_IMG?'Available':'Not available in this view'}</span></div>
+  <div class="setrow"><span><b style="font-weight:500">Catalog</b><span class="sm mut" style="display:block">RAZ LTX 25K, FEEN 50K and Beri Crush 50K · ${CAT.length} built-in items</span></span><span class="tag">${PRODUCTS.length-CAT.length} added by staff</span></div></div>`;
+}
+function renderLayer(){
+  let h='';
+  if(S.drawer){const body=S.drawer==='report'?reportDrawer():S.drawer==='addprod'?addProductDrawer():S.drawer==='addperson'?addPersonDrawer():'';if(body)h+=`<div class="backdrop" data-act="close"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Details">${body}</aside>`;}
+  if(S.modal==='export')h+=`<div class="modal" data-act="close"><div role="dialog" aria-modal="true">${exportModal()}</div></div>`;
+  if(S.toast)h+=`<div class="toast" role="status">${esc(S.toast)}<button data-act="tclose">Dismiss</button></div>`;
+  const a=document.activeElement,aid=a&&a.id&&$('layer').contains(a)?a.id:null,ss=a&&a.selectionStart;
+  $('layer').innerHTML=h;
+  if(aid){const el=$(aid);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,ss);}catch(e){}}}
+}
+
+/* ---------- Events ---------- */
+let filePurpose='scan';
+function pickFile(capture,purpose){filePurpose=purpose;const f=$('file');if(capture)f.setAttribute('capture','environment');else f.removeAttribute('capture');f.value='';f.click();}
+$('file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(filePurpose==='np')aiFill(f);else runAI(f);});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button,[data-row],[data-act],input[type=checkbox]');
+  if(S.pop&&!e.target.closest('.pop,[data-act=pop]')){S.pop=false;if(!b||(!b.dataset.act&&!b.dataset.fstatus)){render();if(!b)return;}}
+  if(!b)return;const d=b.dataset;const a=d.act;
+  if(b.matches('.modal,.backdrop,.sheet')&&e.target!==b)return;
+  /* setup / join */
+  if(a==='setup'){const name=S.setupName.trim(),list=S.setupStores.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);
+    if(!name||!list.length){S.setupErr=!name?'Enter your business name.':'Add at least one store.';return render();}
+    S.busy=true;render();
+    try{await W(()=>db.doc('biz/config').set({name:name.slice(0,60),stores:list.map((n,i)=>({id:'s'+(i+1)+'-'+Date.now().toString(36),name:n.slice(0,40)})),createdAt:now(),owner:ME}));addLog('set up the business',null);S.tab='team';}catch(err){fail(err);}
+    S.busy=false;return render();}
+  if(a==='join'){const code=S.joinCode.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(OWNER){S.joinErr="You're the owner, so you don't need a code. Share the code with the person you're adding.";return render();}
+    if(code.length!==8){S.joinErr='Codes are 8 characters, like ABCD-2345.';return render();}
+    S.joinBusy=true;S.joinErr='';render();
+    try{const snap=await db.doc('codes/'+code).get();const v=snap.exists?snap.data():null;
+      if(!v||v.revoked||v.usedBy||v.expiresAt<now()){S.joinErr=!v?"That code isn't valid. Check it and try again.":'That code has already been used, revoked or expired. Ask for a new one.';}
+      else{await W(()=>db.doc('members/'+ME).set({role:v.role,stores:v.stores,joinedAt:now(),code,active:true}));await W(()=>db.doc('codes/'+code).update({usedBy:ME,usedAt:now()}));addLog(`joined as ${v.role} with code ${fmtCode(code)}`,(v.stores||[])[0]&&v.stores[0]!=='*'?v.stores[0]:null);S.joinCode='';}
+    }catch(err){fail(err);}
+    S.joinBusy=false;return render();}
+  /* phone */
+  if(b.closest('#phone')){
+    if(a==='closesheet'&&(b.tagName==='BUTTON'||e.target===b)){E.sel=null;return render();}
+    if(b.classList.contains('sheet'))return;
+    if(d.tab){E.tab=d.tab;E.screen='home';return render();}
+    if(a==='cam')return pickFile(true,'scan');
+    if(a==='lib')return pickFile(false,'scan');
+    if(a==='find'){E.screen='find';if(!E.ai){E.aiErr='';}E.q=E.q||'';return render();}
+    if(a==='home'){if(E.ctl){E.ctl.abort();E.ctl=null;}E.screen='home';E.tab='home';E.ai=null;E.aiErr='';return render();}
+    if(a==='stopai'){if(E.ctl)E.ctl.abort();return;}
+    if(a==='result'){E.screen='result';return render();}
+    if(a==='newai'){const sn=E.ai.suggestedNew,se=E.ai.seen;E.np={brand:sn.brand||se.brand,line:sn.line||se.model,flavor:sn.flavor||se.flavor,puffs:sn.puffs||se.puffs,strength:sn.strength||se.nicotine||'5%',fromAI:true};E.screen='new';return render();}
+    if(a==='newblank'){E.np={brand:'',line:'',flavor:E.q.trim(),puffs:'',strength:'5%',fromAI:false};E.screen='new';return render();}
+    if(a==='savenew')return saveNewProduct(true);
+    if(d.pick){E.chosen=d.pick;E.status=E.ai&&E.ai.emptyDisplay?'display':null;E.screen='status';return render();}
+    if(d.status){E.status=d.status;return render();}
+    if(a==='submit')return submitReport();
+    if(d.hist){E.sel=d.hist;return render();}
+    if(d.fix){const s=D.subs.find(x=>x.id===E.sel);if(!s)return;const old=s.status;E.sel=null;try{await W(()=>db.doc('subs/'+s.id).update({status:d.fix,editedAt:now()}));addLog(`changed a report on ${pn(P(s.pid))} ${P(s.pid).flavor} from ${ST[old].label.toLowerCase()} to ${ST[d.fix].label.toLowerCase()}`,s.store);toast('Changed to '+ST[d.fix].label);}catch(err){fail(err);}return render();}
+    if(d.again){E.sel=null;E.ai=null;if(E.url){URL.revokeObjectURL(E.url);E.url=null;}E.blob=null;E.chosen=d.again;E.status=null;E.note='';E.screen='status';return render();}
+    return;
+  }
+  /* dashboard + layer */
+  if(a==='close'){S.drawer=null;S.modal=null;S.sel=null;return render();}
+  if(a==='tclose'){S.toast='';return renderLayer();}
+  if(d.mtab){S.tab=d.mtab;S.drawer=null;S.modal=null;S.pop=false;window.scrollTo(0,0);return render();}
+  if(d.gostore){S.fstore=d.gostore;S.tab='reports';return render();}
+  if(d.openrep){S.sel=d.openrep;S.tab='reports';S.drawer='report';return render();}
+  if(d.fstatus){S.fstatus=d.fstatus;return render();}
+  if(a==='pop'){S.pop=!S.pop;return render();}
+  if(a==='ford'){S.fordered=!S.fordered;return render();}
+  if(a==='clearf'){Object.assign(S,{fline:'all',frange:'all',fgroup:'none',fordered:true});return render();}
+  if(d.check){b.checked?S.checked.add(d.check):S.checked.delete(d.check);return render();}
+  if(a==='checkall'){const rows=shownReps();if(b.checked)rows.forEach(r=>S.checked.add(r.rid));else S.checked.clear();return render();}
+  if(d.row){S.sel=d.row;S.drawer='report';return render();}
+  if(d.bulk){if(d.bulk==='clear'){S.checked.clear();return render();}const ids=[...S.checked];S.checked.clear();render();try{for(const rid of ids){if(D.reports[rid]&&D.reports[rid].state!==d.bulk)await setReportState(rid,d.bulk);}toast(ids.length+' report'+(ids.length===1?'':'s')+' marked '+d.bulk+'.');}catch(err){fail(err);}return;}
+  if(d.state){const rid=S.sel,r=D.reports[rid];if(!r)return;try{await setReportState(rid,d.state,d.state==='dismissed'?($('mreason')||{}).value:null);if(d.state!=='ordered'){S.drawer=null;S.sel=null;}toast(`${P(r.pid).flavor} ${d.state==='ordered'?'marked ordered':d.state==='restocked'?'restocked and closed':'dismissed'}.`);}catch(err){fail(err);}return render();}
+  if(a==='move'){const v=($('mfix')||{}).value;if(!v)return;try{await moveReport(S.sel,v);toast('Moved to '+P(v).flavor+'.');}catch(err){fail(err);}return render();}
+  if(a==='export'){S.modal='export';return renderLayer();}
+  if(a==='xlsx'||a==='csv'||a==='copycsv')return doExport(a);
+  if(a==='addprod'){S.drawer='addprod';S.np_err='';return renderLayer();}
+  if(a==='npphoto')return pickFile(false,'np');
+  if(a==='saveprod')return saveNewProduct(false);
+  if(d.approve){try{await W(()=>db.doc('products/'+d.approve).update({review:false,approvedBy:ME}));const p=P('x-'+d.approve);addLog(`approved ${pn(p)} ${p.flavor}`,null);toast('Approved.');}catch(err){fail(err);}return;}
+  if(d.reject){try{await W(()=>db.doc('products/'+d.reject).update({review:false,active:false}));const p=P('x-'+d.reject);addLog(`rejected ${pn(p)} ${p.flavor}`,null);toast('Removed from the catalog.');}catch(err){fail(err);}return;}
+  if(a==='addperson'){S.drawer='addperson';S.lastCode=null;return renderLayer();}
+  if(a==='makecode'){const own=isOwnerView(),role_=own?S.inv.role:'employee',st=S.inv.store;if(!st)return;S.busy=true;renderLayer();
+    try{let code=genCode();for(let i=0;i<3;i++){const ex=await db.doc('codes/'+code).get();if(!ex.exists)break;code=genCode();}
+      await W(()=>db.doc('codes/'+code).set({role:role_,stores:[st],label:S.inv.label.trim().slice(0,40),createdBy:ME,createdAt:now(),expiresAt:now()+7*DAY,usedBy:null,revoked:false}));
+      D.codes[code]={role:role_,stores:[st],label:S.inv.label.trim(),createdBy:ME,createdAt:now(),expiresAt:now()+7*DAY};S.lastCode=code;S.inv.label='';
+      addLog(`created a join code (${role_}, ${st==='*'?'all stores':storeName(st)})`,st==='*'?null:st);}catch(err){fail(err);}
+    S.busy=false;return renderLayer();}
+  if(a==='copycode'){try{await navigator.clipboard.writeText(fmtCode(S.lastCode));$('ccmsg').textContent='Copied';}catch(err){$('ccmsg').textContent='Copying is blocked here. Write the code down.';}return;}
+  if(d.revoke){try{await W(()=>db.doc('codes/'+d.revoke).update({revoked:true}));addLog(`revoked join code ${fmtCode(d.revoke)}`,null);}catch(err){fail(err);}return;}
+  if(d.mactive){const m=D.members[d.mactive];try{await W(()=>db.doc('members/'+d.mactive).update({active:m.active===false}));addLog(`${m.active===false?'reactivated':'deactivated'} ${nm(d.mactive)}`,null);}catch(err){fail(err);}return;}
+  if(a==='addstore'){const n=S.newStore.trim();if(!n)return toast('Enter a store name.');if(stores().some(s=>s.name.toLowerCase()===n.toLowerCase()))return toast('That store already exists.');
+    try{await W(()=>db.doc('biz/config').update({stores:stores().concat([{id:'s'+(stores().length+1)+'-'+Date.now().toString(36),name:n.slice(0,40)}])}));S.newStore='';addLog('added store '+n,null);toast(n+' added.');}catch(err){fail(err);}return;}
+  if(a==='savesettings'){const n=($('set-name')||{}).value.trim();if(!n)return toast('Enter a business name.');try{await W(()=>db.doc('biz/config').update({name:n.slice(0,60)}));addLog('renamed the business',null);toast('Saved.');}catch(err){fail(err);}return;}
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='su-name')S.setupName=t.value;else if(t.id==='su-stores')S.setupStores=t.value;else if(t.id==='jc')S.joinCode=t.value;
+  else if(t.id==='e-q'){E.q=t.value;const r=$('e-res');if(r)r.innerHTML=prodRows(searchList(E.q),'pick');}
+  else if(t.id==='e-note')E.note=t.value;else if(t.dataset.np)E.np[t.dataset.np]=t.value;
+  else if(t.id==='q'){S.q=t.value;render();}else if(t.id==='cq'){S.cq=t.value;render();}
+  else if(t.dataset.snp)S.np[t.dataset.snp]=t.value;else if(t.id==='inv-label')S.inv.label=t.value;else if(t.id==='newstore')S.newStore=t.value;});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='viewas'){const[v,s]=t.value.split('|');S.viewAs=v;if(s)S.viewStore=s;lsSet('viewAs',v);lsSet('viewStore',S.viewStore);S.tab='';S.drawer=null;S.modal=null;E.screen='home';E.tab='home';window.scrollTo(0,0);return render();}
+  if(t.id==='e-store'){setStore(t.value);return render();}
+  if(t.id==='fstore'){S.fstore=t.value;return render();}
+  if(t.id==='fline'){S.fline=t.value;return render();}if(t.id==='frange'){S.frange=t.value;return render();}if(t.id==='fgroup'){S.fgroup=t.value;return render();}
+  if(t.id==='cline'){S.cline=t.value;return render();}if(t.id==='cfam'){S.cfam=t.value;return render();}
+  if(t.id==='inv-role'){S.inv.role=t.value;return;}if(t.id==='inv-store'){S.inv.store=t.value;return;}
+  if(t.dataset.mrole){try{await W(()=>db.doc('members/'+t.dataset.mrole).update({role:t.value}));addLog(`made ${nm(t.dataset.mrole)} ${t.value==='manager'?'a manager':'an employee'}`,null);}catch(err){fail(err);}return;}
+  if(t.dataset.mstore){try{await W(()=>db.doc('members/'+t.dataset.mstore).update({stores:[t.value]}));addLog(`moved ${nm(t.dataset.mstore)} to ${t.value==='*'?'all stores':storeName(t.value)}`,null);}catch(err){fail(err);}return;}
+  if(t.dataset.rename){const n=t.value.trim();if(!n)return render();try{await W(()=>db.doc('biz/config').update({stores:stores().map(s=>s.id===t.dataset.rename?{id:s.id,name:n.slice(0,40)}:s)}));}catch(err){fail(err);}return;}
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-row]')){e.preventDefault();e.target.click();}
+  else if(e.key==='Enter'&&e.target.id==='jc'){e.preventDefault();document.querySelector('[data-act=join]').click();}
+  else if(e.key==='Escape'&&(S.drawer||S.modal||S.pop)){S.drawer=null;S.modal=null;S.pop=false;S.sel=null;render();}
+});
+
+/* ---------- Boot ---------- */
+(async()=>{
+  draw();
+  if(!window.claude||typeof window.claude.use!=='function'){BOOT='noclaude';return draw();}
+  const [d0,u0,s0,a0,dl0]=await Promise.all(['db','user','sample','assets','downloads'].map(n=>window.claude.use(n).catch(()=>null)));
+  db=d0;user=u0;sample=s0;assets=a0;downloads=dl0;
+  if(!db){BOOT='nodb';return draw();}
+  try{ME=user?await user.id():null;OWNER=user?await user.isOwner():false;CANW=user?await user.can('data.write'):null;}catch(e){}
+  if(!ME){BOOT='nodb';return draw();}
+  if(sample){try{const lim=await sample.limits();AI_IMG=!!(lim&&lim.images);}catch(e){AI_IMG=false;}}
+  BOOT='ready';
+  const slow=setTimeout(()=>{if(D.config===undefined){BOOT='slow';draw();}},10000);
+  const err=e=>{console.error(e);if(e&&e.code==='revoked'){BOOT='nodb';draw();}};
+  db.doc('biz/config').onSnapshot(s=>{D.config=s.exists?s.data():null;if(!s.metadata.fromCache){clearTimeout(slow);if(BOOT==='slow')BOOT='ready';}render();},err);
+  const col=(path,key,map)=>db.collection(path).onSnapshot(s=>{if(map){D[key]={};s.docs.forEach(x=>D[key][x.id]=x.data());}else D[key]=s.docs.map(x=>Object.assign({id:x.id},x.data()));if(key==='products')rebuildProducts();render();},err);
+  col('members','members',true);col('codes','codes',true);col('products','products',true);col('reports','reports',true);
+  db.collection('subs').orderBy('at','desc').limit(1000).onSnapshot(s=>{D.subs=s.docs.map(x=>Object.assign({id:x.id},x.data()));render();},err);
+  db.collection('log').orderBy('at','desc').limit(300).onSnapshot(s=>{D.log=s.docs.map(x=>Object.assign({id:x.id},x.data()));render();},err);
+  render();
+})();
+
+}
+</script>
+</body>
+</html>
