@@ -153,7 +153,7 @@ button{cursor:pointer}
 <body>
 <div class="top">
 <div class="topbar">
-<div><h1>Smoke Shop Stock App: clickable demo</h1><div class="note">Sample data only. The AI step is simulated. All three profiles share the same data.</div></div>
+<div><h1>Smoke Shop Stock App: clickable demo</h1><div class="note">Sample data only. The AI step is simulated. Every account shares the same sample data.</div></div>
 <div id="me"></div>
 </div>
 </div>
@@ -177,7 +177,7 @@ const fmtMin=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;re
 const when=(d,m)=>(d===0?'Today ':d===1?'Yesterday ':d+' days ago, ')+fmtMin(m);
 const ord=x=>-x.day*1440+x.min;
 const csvOf=(cols,rows)=>[cols.join(',')].concat(rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))).join('\n');
-const copy=(text,el,n)=>navigator.clipboard.writeText(text).then(()=>{el.textContent='Copied '+n+' rows.';},()=>{el.textContent='Your browser blocked copying here.';});
+const copy=(text,el,n)=>navigator.clipboard.writeText(text).then(()=>{el.textContent=n===1&&!text.includes('\n')?'Copied.':'Copied '+n+' rows.';},()=>{el.textContent='Your browser blocked copying here.';});
 
 /* ---------- Shared data (sample) ---------- */
 const SET={name:'Demo Smoke Shop',cap:500,retention:'180 days after a report closes',mgrPwd:true,empPin:false};
@@ -210,7 +210,7 @@ const TEAM=[
 {name:'Alicia R.',email:'alicia@example.com',role:'employee',locs:['Main St'],active:true,last:'Today 3:20 PM'},
 {name:'Marcus T.',email:'marcus@example.com',role:'employee',locs:['Main St','Downtown'],active:true,last:'Today 1:22 PM'},
 {name:'Priya S.',email:'priya@example.com',role:'employee',locs:['Downtown'],active:true,last:'Today 2:02 PM'}];
-const INVITES=[{email:'chris@example.com',role:'employee',loc:'Downtown',day:2,by:'Sam K.'}];
+const CODES=[{code:'R7KD-M2QX',for:'Chris',role:'employee',locs:['Downtown'],day:2,by:'Sam K.'},{code:'H4NW-8TPA',for:'Leo',role:'manager',locs:['Downtown'],day:0,by:'Sam K.'}];
 const locsText=l=>l.length===LOCS.length?'All locations':l.join(', ');
 const managerOf=loc=>TEAM.filter(m=>m.role==='manager'&&m.active&&m.locs.includes(loc)).map(m=>m.name);
 const S=(who,day,hm,status,ai,sug)=>{const[h,m]=hm.split(':').map(Number);return{who,day,min:h*60+m,status,ai,sug:sug||null,photo:null};};
@@ -247,7 +247,9 @@ log(0,780,'Dana P.','Reports','marked BIC Classic Lighter ordered','Main St');
 log(0,600,'Dana P.','Reports','marked RAW Rolling Tray ordered','Main St');
 log(3,520,'Marcus T.','Catalog','added product RAZ TN-9000 Blue Razz','Main St');
 log(1,1010,'Dana P.','Exports','exported the order sheet (Excel), 11 reports','Main St');
-log(2,610,'Sam K.','Team','invited chris@example.com as employee','Downtown');
+log(2,610,'Sam K.','Team','created join code R7KD-M2QX for Chris (employee, Downtown)','Downtown');
+log(0,540,'Sam K.','Team','created join code H4NW-8TPA for Leo (manager, Downtown)','Downtown');
+log(30,600,'Sam K.','Settings','created the business account',null);
 log(4,700,'Dana P.','Reports','marked RAW Classic Papers restocked','Main St');
 log(8,540,'Sam K.','Settings','set the daily AI scan cap to 500',null);
 const nowMin=()=>{const d=new Date();let m=d.getHours()*60+d.getMinutes();const mx=Math.max(...REP.flatMap(r=>r.subs.filter(s=>s.day===0).map(s=>s.min)));return Math.min(1439,Math.max(m,mx+1));};
@@ -260,33 +262,94 @@ function addSub(pid,loc,sub){
   return prevCount;
 }
 
-/* ---------- Profiles ---------- */
+/* ---------- Accounts: sign-up, join codes, sign-in ---------- */
 const PROFILES={employee:'Jordan M.',manager:'Dana P.',owner:'Sam K.'};
 let CUR=null;
-const initials=n=>n.split(/\s+/).map(w=>w[0]).join('').replace('.','');
+const initials=n=>n.split(/\s+/).map(w=>w[0]).join('').replace('.','').toUpperCase().slice(0,2);
+const CODE_CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode=()=>{let c;do{c='';for(let i=0;i<8;i++){c+=CODE_CH[Math.floor(Math.random()*CODE_CH.length)];if(i===3)c+='-';}}while(CODES.find(x=>x.code===c));return c;};
+const codeState=c=>c.revoked?'revoked':c.used?'used':c.day>=7?'expired':'waiting';
+const emailOk=e=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+const L={view:'pick',f:{name:'',email:'',biz:'',s1:'Main St',s2:'Downtown'},code:'',found:null,j:{name:'',email:''},err:''};
+function renameLoc(o,n){if(o===n)return;LOCS.forEach(l=>{if(l.name===o)l.name=n;});REP.forEach(r=>{if(r.loc===o)r.loc=n;});TEAM.forEach(m=>{m.locs=m.locs.map(x=>x===o?n:x);});CODES.forEach(c=>{c.locs=c.locs.map(x=>x===o?n:x);});LOG.forEach(l=>{if(l.loc===o)l.loc=n;});if(E.loc===o)E.loc=n;}
+function dropLoc(o,keep){for(let i=REP.length-1;i>=0;i--)if(REP[i].loc===o)REP.splice(i,1);LOCS.splice(LOCS.findIndex(l=>l.name===o),1);TEAM.forEach(m=>{m.locs=m.locs.filter(x=>x!==o);if(!m.locs.length)m.locs=[keep];});CODES.forEach(c=>{c.locs=c.locs.filter(x=>x!==o);if(!c.locs.length)c.locs=[keep];});for(let i=LOG.length-1;i>=0;i--)if(LOG[i].loc===o)LOG.splice(i,1);}
+function renamePerson(o,n,email){const m=TEAM.find(x=>x.name===o);m.name=n;m.email=email;REP.forEach(r=>{r.subs.forEach(x=>{if(x.who===o)x.who=n;});r.hist.forEach(h=>{if(h.who===o)h.who=n;});calc(r);});LOG.forEach(l=>{if(l.who===o)l.who=n;});CODES.forEach(c=>{if(c.by===o)c.by=n;});CAT.forEach(p=>{if(p.addedBy===o)p.addedBy=n;});Object.keys(PROFILES).forEach(k=>{if(PROFILES[k]===o)PROFILES[k]=n;});}
 function renderMe(){
-  $('me').innerHTML=CUR?`<div class="me"><span class="av av-${CUR.role}">${initials(CUR.name)}</span><span><span style="display:block;font-weight:600;font-size:14px">${CUR.name}</span><span class="role r-${CUR.role}">${ROLE[CUR.role]}</span></span><button class="ghost sm" data-switch>Switch profile</button></div>`:'';
+  $('me').innerHTML=CUR?`<div class="me"><span class="av av-${CUR.role}">${initials(CUR.name)}</span><span><span style="display:block;font-weight:600;font-size:14px">${esc(CUR.name)}</span><span class="role r-${CUR.role}">${ROLE[CUR.role]}</span></span><button class="ghost sm" data-switch>Sign out</button></div>`:'';
 }
 function renderLogin(){
-  const card=(role,title,lines)=>{const m=TEAM.find(x=>x.name===PROFILES[role]);return `<button class="lcard" data-login="${role}"><span style="display:flex;align-items:center;gap:12px"><span class="av av-${role}" style="width:48px;height:48px;border-radius:24px;font-size:17px">${initials(m.name)}</span><span><span class="disp" style="display:block;font-size:20px">${m.name}</span><span class="role r-${role}">${ROLE[role]}</span> <span class="s" style="display:inline">${locsText(m.locs)}</span></span></span><b>${title}</b><ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul><span class="btn sm" style="display:flex;align-items:center;justify-content:center;margin-top:auto">Sign in as ${m.name.split(' ')[0]}</span></button>`;};
-  $('login').innerHTML=`<div style="text-align:center;max-width:640px;margin:0 auto"><h2 style="font-size:clamp(24px,3.5vw,32px)">Who's signing in?</h2><div class="note" style="font-size:15px">Demo: pick a profile. In the real app each person signs in with their own account and only sees what their role allows.</div></div>
+  const err=L.err?`<div class="banner b-warn">${esc(L.err)}</div>`:'';
+  if(L.view==='signup'){
+    $('login').innerHTML=`<div class="card" style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:22px">
+    <button class="link" data-lview="pick">← Back</button><h2 style="font-size:26px">Create your business account</h2><div class="s" style="margin:0">You'll be the owner. Next you'll add managers and employees with join codes.</div>
+    <b style="margin-top:6px">You</b><label class="field">Your name<input data-lf="name" value="${esc(L.f.name)}" placeholder="e.g. Devin R." autocomplete="name"></label><label class="field">Email<input data-lf="email" type="email" value="${esc(L.f.email)}" placeholder="you@yourshop.com" autocomplete="email"></label>
+    <b style="margin-top:6px">Your business</b><label class="field">Business name<input data-lf="biz" value="${esc(L.f.biz)}" placeholder="e.g. Cloud Nine Smoke Shop"></label>
+    <label class="field">First store<input data-lf="s1" value="${esc(L.f.s1)}" placeholder="e.g. Main St"></label><label class="field">Second store (optional)<input data-lf="s2" value="${esc(L.f.s2)}" placeholder="Leave blank for one store"></label>
+    <div class="banner b-info">Demo: your business opens with sample staff and reports so there's something to look at. Nothing is saved, and the real app also sets a password or sends a sign-in link.</div>${err}
+    <button class="btn" data-signup>Create account</button></div>`;
+    return;
+  }
+  if(L.view==='join'){
+    const c=L.found,open=CODES.filter(x=>codeState(x)==='waiting').slice(0,3);
+    $('login').innerHTML=`<div class="card" style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:22px">
+    <button class="link" data-lview="pick">← Back</button><h2 style="font-size:26px">Join your team</h2><div class="s" style="margin:0">Enter the code your owner or manager gave you. It already knows your role and your store.</div>
+    ${!c?`<label class="field">Join code<input id="j-code" value="${esc(L.code)}" placeholder="XXXX-XXXX" autocapitalize="characters" autocomplete="off" style="font-size:22px;letter-spacing:.08em;text-transform:uppercase"></label>${err}<button class="btn" data-joincheck>Continue</button>
+    ${open.length?`<div class="s">Demo codes you can try: ${open.map(x=>`<b>${x.code}</b> (${ROLE[x.role]}, ${locsText(x.locs)})`).join(' · ')}. Owners and managers make new ones in the Team tab.</div>`:''}`
+    :`<div class="card" style="background:var(--bluebg);border-color:transparent"><div class="s" style="margin:0">Code ${c.code} is valid</div><div style="font-size:17px;margin-top:4px">You're joining <b>${esc(SET.name)}</b> as <span class="role r-${c.role}">${ROLE[c.role]}</span> at <b>${esc(locsText(c.locs))}</b></div><div class="s">Set up by ${esc(c.by)}</div></div>
+    <label class="field">Your name<input data-lj="name" value="${esc(L.j.name)}" placeholder="e.g. ${esc(c.for||'Chris')} L." autocomplete="name"></label><label class="field">Email<input data-lj="email" type="email" value="${esc(L.j.email)}" placeholder="you@example.com" autocomplete="email"></label>${err}
+    <button class="btn" data-joincreate>Create my account</button><button class="link" data-joinreset>Use a different code</button>`}</div>`;
+    return;
+  }
+  const card=(role,title,lines)=>{const m=TEAM.find(x=>x.name===PROFILES[role]);if(!m)return '';return `<button class="lcard" data-login="${role}"><span style="display:flex;align-items:center;gap:12px"><span class="av av-${role}" style="width:48px;height:48px;border-radius:24px;font-size:17px">${initials(m.name)}</span><span><span class="disp" style="display:block;font-size:20px">${esc(m.name)}</span><span class="role r-${role}">${ROLE[role]}</span> <span class="s" style="display:inline">${esc(locsText(m.locs))}</span></span></span><b>${title}</b><ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul><span class="ghost sm" style="display:flex;align-items:center;justify-content:center;margin-top:auto">Sign in as ${esc(m.name.split(' ')[0])}</span></button>`;};
+  const others=TEAM.filter(m=>m.active&&!Object.values(PROFILES).includes(m.name));
+  $('login').innerHTML=`<div style="text-align:center;max-width:680px;margin:0 auto"><h2 style="font-size:clamp(26px,3.5vw,34px)">Welcome</h2><div class="note" style="font-size:15px">The owner sets up the business. Managers and employees join with a code from the owner or their manager.</div></div>
+  <div class="login" style="max-width:820px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+  <button class="lcard" data-lview="signup" style="border:2px solid var(--blue)"><span class="disp" style="font-size:22px">Create a business account</span><span class="s" style="margin:0;font-size:14px">For owners. Set up your business and stores, then add your team with join codes.</span><span class="btn sm" style="display:flex;align-items:center;justify-content:center;margin-top:auto">Get started</span></button>
+  <button class="lcard" data-lview="join"><span class="disp" style="font-size:22px">Join with a code</span><span class="s" style="margin:0;font-size:14px">For managers and employees. Your code puts you in the right role and store.</span><span class="ghost sm" style="display:flex;align-items:center;justify-content:center;margin-top:auto">Enter my code</span></button></div>
+  <div style="text-align:center;margin:36px auto 0"><b>Or look around with a demo account</b><div class="note">A sample business with two stores.</div></div>
   <div class="login">
-  ${card('employee','Phone app, limited access',['Scan and report products','See and fix only their own reports','Works without signal','No dashboard, exports or team settings'])}
-  ${card('manager','Store dashboard, one location',['Every report for their store','Mark ordered or restocked, fix wrong products','Catalog edits and order sheet exports','Invite and deactivate employees at their store'])}
-  ${card('owner','Owner console, everything',['All locations side by side','Full team control: roles, managers, locations','AI accuracy, activity and settings','The business database, every table'])}
-  </div>`;
+  ${card('owner','Owner: runs the business',['Sets up stores and creates join codes','Decides who works where, and in what role','Oversees every store, every day','AI accuracy, settings and the full database'])}
+  ${card('manager','Manager: runs one store',['Today view and every report for their store','Orders, restocks and fixes wrong products','Catalog edits and order sheet exports','Creates join codes for their employees'])}
+  ${card('employee','Employee: phone app',['Scans and reports products','AI adds new products from a scan','Sees and fixes only their own reports','No dashboard, exports or team settings'])}
+  </div>
+  ${others.length?`<div class="card" style="max-width:1100px;margin:16px auto 0"><b style="font-size:14px">Other accounts</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${others.map(m=>`<button class="ghost sm" data-loginname="${TEAM.indexOf(m)}"><span class="role r-${m.role}">${ROLE[m.role]}</span> ${esc(m.name)}</button>`).join('')}</div></div>`:''}`;
 }
-function show(role){
-  CUR=role&&PROFILES[role]?Object.assign(TEAM.find(m=>m.name===PROFILES[role]),{}):null;
-  if(CUR&&role!==CUR.role)CUR=null;
+function signIn(m,hash){
+  CUR=m&&m.active?m:null;
+  if(hash!==undefined){if(hash)location.hash=hash;else history.replaceState(null,'',location.pathname+location.search);}
   $('login').hidden=!!CUR;$('emp').hidden=!CUR||CUR.role!=='employee';$('mgr').hidden=!CUR||CUR.role==='employee';
-  renderMe();
+  renderMe();window.scrollTo(0,0);
   if(!CUR){renderLogin();return;}
   if(CUR.role==='employee'){Object.assign(E,{tab:'home',screen:'home',sel:null,loc:CUR.locs[0]});renderE();}
-  else{Object.assign(M,{tab:CUR.role==='owner'?'overview':'reports',loc:CUR.role==='owner'?'all':CUR.locs[0],sel:null,checked:new Set(),toast:''});renderM();}
+  else{Object.assign(M,{tab:CUR.role==='owner'?'overview':'today',loc:CUR.role==='owner'?'all':CUR.locs[0],sel:null,checked:new Set(),toast:'',lastCode:null});renderM();}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-login],[data-switch]');if(!b)return;
-  if(b.dataset.login){location.hash=b.dataset.login;show(b.dataset.login);}else{history.replaceState(null,'',location.pathname+location.search);show(null);}window.scrollTo(0,0);});
+function show(role){const m=role&&PROFILES[role]?TEAM.find(x=>x.name===PROFILES[role]&&x.role===role):null;signIn(m);}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-login],[data-switch],[data-lview],[data-loginname],[data-signup],[data-joincheck],[data-joincreate],[data-joinreset]');if(!b)return;const d=b.dataset;
+  if(d.login)return signIn(TEAM.find(x=>x.name===PROFILES[d.login]),d.login);
+  if(d.loginname!==undefined)return signIn(TEAM[+d.loginname],'');
+  if('switch' in d){L.view='pick';L.err='';return signIn(null,'');}
+  if(d.lview){L.view=d.lview;L.err='';L.found=null;return renderLogin();}
+  if('joinreset' in d){L.found=null;L.code='';L.err='';return renderLogin();}
+  if('signup' in d){const f=L.f,nm=f.name.trim(),em=f.email.trim().toLowerCase(),bz=f.biz.trim(),s1=f.s1.trim(),s2=f.s2.trim();
+    L.err=!nm?'Enter your name.':!emailOk(em)?'Enter a valid email.':!bz?'Enter your business name.':!s1?'Name your first store.':norm(s1)===norm(s2)?'Give your two stores different names.':TEAM.some(m=>m.role!=='owner'&&(m.name===nm||m.email===em))?'That name or email is already used by someone on the sample team.':'';
+    if(L.err)return renderLogin();
+    const owner=TEAM.find(m=>m.role==='owner');renamePerson(owner.name,nm,em);SET.name=bz;
+    renameLoc(LOCS[0].name,s1);if(s2)renameLoc(LOCS[1].name,s2);else dropLoc(LOCS[1].name,s1);owner.locs=LOCS.map(l=>l.name);
+    LOG.forEach(l=>{if(l.text==='created the business account')l.day=0,l.min=nowMin();});
+    signIn(owner,'owner');M.tab='team';M.toast='Your business is set up. Next step: create a join code for each manager and employee, and pick their store.';return renderM();}
+  if('joincheck' in d){const raw=L.code.toUpperCase().replace(/[^A-Z0-9]/g,''),code=raw.slice(0,4)+'-'+raw.slice(4,8),c=CODES.find(x=>x.code===code);
+    if(!c||codeState(c)!=='waiting'){L.err=c?'That code was already '+(codeState(c)==='used'?'used':codeState(c))+'. Ask for a new one.':'That code isn\'t valid. Check it and try again.';return renderLogin();}
+    L.found=c;L.err='';L.j={name:'',email:''};return renderLogin();}
+  if('joincreate' in d){const c=L.found,nm=L.j.name.trim(),em=L.j.email.trim().toLowerCase();
+    L.err=!nm?'Enter your name.':!emailOk(em)?'Enter a valid email.':TEAM.some(m=>m.email===em)?'That email already has an account. Sign in instead.':TEAM.some(m=>m.name===nm)?'Someone on the team already uses that name. Add a last initial.':'';
+    if(L.err)return renderLogin();
+    const m={name:nm,email:em,role:c.role,locs:c.locs.slice(),active:true,last:'Now'};TEAM.push(m);c.used=true;c.usedBy=nm;
+    log(0,nowMin(),nm,'Team',`joined with code ${c.code} as ${c.role} (${locsText(c.locs)})`,c.locs.length===1?c.locs[0]:null);
+    L.view='pick';L.found=null;L.code='';signIn(m,'');
+    if(m.role!=='employee'){M.toast='Welcome, '+nm.split(' ')[0]+'. You manage '+locsText(m.locs)+'.';renderMBody();}else ptoast('Welcome, '+nm.split(' ')[0]+'! Tap Scan to report your first product.');}
+});
+$('login').addEventListener('input',e=>{const t=e.target;if(t.dataset.lf)L.f[t.dataset.lf]=t.value;else if(t.dataset.lj)L.j[t.dataset.lj]=t.value;else if(t.id==='j-code')L.code=t.value;});
+$('login').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='j-code'){e.preventDefault();document.querySelector('[data-joincheck]').click();}});
 
 /* ---------- Employee app ---------- */
 const SHOTS=[
@@ -467,11 +530,11 @@ $('phone').addEventListener('change',e=>{if(e.target.id==='e-loc'){E.loc=e.targe
 $('e-file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>go({photo:rd.result,shot:'real'});rd.readAsDataURL(f);e.target.value='';});
 
 /* ---------- Dashboard (manager and owner) ---------- */
-const M={tab:'reports',loc:'all',q:'',status:'all',cat:'all',emp:'all',range:'all',group:'none',showOrdered:true,sel:null,checked:new Set(),toast:'',cq:'',addOpen:false,np:{brand:'',name:'',variant:'',size:'',strength:'',category:'Disposables'},err:'',logType:'All',inv:{email:'',role:'employee',loc:'Main St'},teamErr:'',dbt:'inventory_reports',dbq:'',newLoc:''};
+const M={tab:'reports',loc:'all',q:'',status:'all',cat:'all',emp:'all',range:'all',group:'none',showOrdered:true,sel:null,checked:new Set(),toast:'',cq:'',addOpen:false,np:{brand:'',name:'',variant:'',size:'',strength:'',category:'Disposables'},err:'',logType:'All',inv:{for:'',role:'employee',loc:'Main St'},lastCode:null,teamErr:'',dbt:'inventory_reports',dbq:'',newLoc:''};
 const isOwner=()=>CUR&&CUR.role==='owner';
 const myLocs=()=>isOwner()?LOCS.map(l=>l.name):CUR.locs;
 const inScope=loc=>myLocs().includes(loc)&&(M.loc==='all'||loc===M.loc);
-const TABS={manager:[['reports','Reports'],['catalog','Catalog'],['team','Team'],['activity','Activity']],
+const TABS={manager:[['today','Today'],['reports','Reports'],['catalog','Catalog'],['team','Team'],['activity','Activity']],
   owner:[['overview','Overview'],['reports','Reports'],['catalog','Catalog'],['team','Team'],['locations','Locations'],['activity','Activity'],['ai','AI accuracy'],['database','Database'],['settings','Settings']]};
 const people=n=>n===1?'1 person':n+' people';
 const rangeOk=r=>M.range==='all'||(M.range==='today'?r.last.day===0:r.last.day<=6);
@@ -492,11 +555,11 @@ function renderMBody(){
   if(t==='reports'){$('m-body').innerHTML=toastH+reportsShell();renderReports();}
   else if(t==='catalog'){$('m-body').innerHTML=toastH+catalogShell();renderCatalogList();}
   else if(t==='database'){$('m-body').innerHTML=toastH+dbShell();renderDb();}
-  else $('m-body').innerHTML=toastH+({overview:overviewHTML,team:teamHTML,locations:locationsHTML,activity:activityHTML,ai:aiHTML,settings:settingsHTML}[t])();
+  else $('m-body').innerHTML=toastH+({overview:overviewHTML,today:overviewHTML,team:teamHTML,locations:locationsHTML,activity:activityHTML,ai:aiHTML,settings:settingsHTML}[t])();
 }
 /* overview (owner) */
 function overviewHTML(){
-  const locs=LOCS.map(l=>l.name).filter(n=>M.loc==='all'||n===M.loc);
+  const locs=myLocs().filter(n=>M.loc==='all'||n===M.loc);
   const card=n=>{const L=REP.filter(r=>isLive(r)&&r.loc===n),c=s=>L.filter(r=>r.status===s).length,today=allSubs().filter(x=>x.r.loc===n&&x.s.day===0),staff=new Set(today.map(x=>x.s.who)).size,mg=managerOf(n);
     return `<div class="loccard"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 style="font-size:20px">${n}</h3><div class="s">${mg.length?'Manager: '+mg.join(', '):'<span style="color:#B42318;font-weight:600">No manager assigned</span>'}</div></div><button class="ghost sm" data-gotoloc="${n}">View reports</button></div>
     <div class="mini"><div><span class="s" style="margin:0">Open</span><b>${L.length}</b></div><div><span class="s" style="margin:0">Store out</span><b style="color:#B42318">${c('store')}</b></div><div><span class="s" style="margin:0">Shelf empty</span><b>${c('display')}</b></div><div><span class="s" style="margin:0">Low</span><b>${c('low')}</b></div></div>
@@ -506,14 +569,14 @@ function overviewHTML(){
   const emps=TEAM.filter(m=>m.role==='employee'&&m.locs.some(l=>locs.includes(l))).map(m=>({n:m.name,c:allSubs().filter(x=>x.s.who===m.name&&x.s.day===0&&locs.includes(x.r.loc)).length})).sort((a,b)=>b.c-a.c);
   const mx=Math.max(1,...emps.map(e=>e.c));
   const ai=allSubs().filter(x=>x.s.ai&&locs.includes(x.r.loc)),first=ai.length?Math.round(100*ai.filter(x=>x.s.ai==='top1').length/ai.length):0;
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Overview</h2><div class="note">How every store is doing right now</div></div><button class="btn sm" data-mtab="reports">All reports</button></div>
+  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">${isOwner()?'Overview':'Today at '+esc(CUR.locs.join(', '))}</h2><div class="note">${isOwner()?'How every store is doing right now':'What your team flagged and what needs ordering'}</div></div><button class="btn sm" data-mtab="reports">All reports</button></div>
   <div class="two" style="margin-bottom:18px">${locs.map(card).join('')}</div>
   <div class="two"><div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Needs attention</b>
   ${urgent.length?urgent.map(r=>`<button class="pick" data-openrep="${r.id}"><span><span class="t" style="display:block">${esc(pn(P(r.pid)))} · ${esc(P(r.pid).variant)}</span><span class="s" style="display:block">${r.loc} · ${r.subs.length} report${r.subs.length===1?'':'s'} · last ${when(r.last.day,r.last.min)}</span></span>${pill(r.status)}</button>`).join(''):'<div class="s">Nothing is fully out right now.</div>'}
   ${old.length?`<div class="banner b-warn">${old.length} report${old.length===1?' has':'s have'} been open since yesterday or earlier and nobody has ordered yet.</div>`:''}</div>
   <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Reports by employee today</b>${emps.map(e=>`<div class="hbar"><span>${e.n}</span><div class="bar"><i style="width:${100*e.c/mx}%"></i></div><b style="text-align:right">${e.c}</b></div>`).join('')}
   ${CAT.some(p=>p.review&&p.active)?`<div class="banner b-info">${(n=>n+' new product'+(n===1?' was':'s were')+' added by staff and '+(n===1?'is':'are')+' waiting for approval in Catalog.')(CAT.filter(p=>p.review&&p.active).length)}</div>`:''}
-  <div class="s">AI first guess right: <b>${first}%</b> of ${ai.length} scans · <button class="link" style="min-height:0;font-size:13px" data-mtab="ai">See AI accuracy</button></div></div></div>`;
+  <div class="s">AI first guess right: <b>${first}%</b> of ${ai.length} scans${isOwner()?' · <button class="link" style="min-height:0;font-size:13px" data-mtab="ai">See AI accuracy</button>':''}</div></div></div>`;
 }
 /* reports */
 function reportsShell(){
@@ -607,7 +670,7 @@ function renderCatalogList(){
   $('c-list').innerHTML=`<div class="trow cat-t rh"><span>Product</span><span class="x">Category</span><span class="x">Barcode</span><span class="x">Reports, 30 days</span><span>Status</span></div>`+list.map(p=>`<div class="trow cat-t" style="${p.active?'':'opacity:.55'}"><span><span class="t" style="display:block">${esc(pn(p))}</span><span class="s" style="display:block">${esc(pl(p))||'No variant set'}</span></span><span class="x">${p.category}${p.review?' <span class="pill p-display">New</span>':''}<span class="s" style="display:block">${esc(p.addedBy||'')}${p.via?' · '+p.via:''}</span></span><span class="x">${p.barcode?'Linked':'<span class="s">None yet</span>'}</span><span class="x">${cnt(p.id)}</span><span>${p.merged?'<span class="s">Merged</span>':`<button class="ghost sm" data-active="${p.id}">${p.active?'Active':'Inactive'}</button>`}</span></div>`).join('');
 }
 /* team */
-const MATRIX=[['Scan and submit reports',1,1,1],['See own report history',1,1,1],['See all reports for their store',0,1,1],['Mark ordered, restocked or dismissed',0,1,1],['Fix the product on a report',0,1,1],['Edit catalog and merge duplicates',0,1,1],['Export order sheets',0,1,1],['Invite employees',0,1,1],['Invite managers and change roles',0,0,1],['See every location',0,0,1],['Locations, settings and database',0,0,1]];
+const MATRIX=[['Scan and submit reports',1,1,1],['See own report history',1,1,1],['See all reports for their store',0,1,1],['Mark ordered, restocked or dismissed',0,1,1],['Fix the product on a report',0,1,1],['Edit catalog and merge duplicates',0,1,1],['Export order sheets',0,1,1],['Create join codes for employees',0,1,1],['Create manager codes, change roles and stores',0,0,1],['See every location',0,0,1],['Locations, settings and database',0,0,1]];
 function teamHTML(){
   const wk=n=>allSubs().filter(x=>x.s.who===n&&x.s.day<=6).length;
   const list=isOwner()?TEAM:TEAM.filter(m=>m===CUR||(m.role==='employee'&&m.locs.some(l=>CUR.locs.includes(l))));
@@ -616,16 +679,18 @@ function teamHTML(){
   const act=(m,i)=>m===CUR||m.role==='owner'||(!isOwner()&&m.role!=='employee')?'':`<button class="link" style="align-self:auto;min-height:36px;font-size:13px;color:${m.active?'#DC2626':'var(--bluefg)'}" data-deact="${i}">${m.active?'Deactivate':'Reactivate'}</button>`;
   const invRoles=isOwner()?['employee','manager']:['employee'];const invLocs=isOwner()?[...LOCS.map(l=>l.name),'All locations']:CUR.locs;
   if(!invLocs.includes(M.inv.loc))M.inv.loc=invLocs[0];if(!invRoles.includes(M.inv.role))M.inv.role='employee';
-  const pend=INVITES.filter(v=>isOwner()||CUR.locs.includes(v.loc));
-  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Team</h2><div class="note">${isOwner()?'Everyone in the business. Only owners can change roles or invite managers.':'Employees at '+CUR.locs.join(', ')+'. Ask the owner to change roles or add managers.'}</div></div></div>
+  const codes=CODES.filter(c=>isOwner()||c.locs.some(l=>CUR.locs.includes(l))).slice().reverse();const lc=M.lastCode&&CODES.find(c=>c.code===M.lastCode);
+  return `<div class="mhead" style="margin-top:0"><div><h2 style="font-size:28px">Team</h2><div class="note">${isOwner()?'Everyone in the business. You decide each person\'s role and store.':'Employees at '+CUR.locs.join(', ')+'. Only the owner can change roles or add managers.'}</div></div></div>
   ${M.teamErr?`<div class="banner b-warn" style="margin-bottom:14px">${esc(M.teamErr)}</div>`:''}
   <div class="two"><div class="tbox" style="flex:2 1 560px"><div class="trow team-t rh"><span>Person</span><span>Role</span><span class="x">Locations</span><span class="x">Reports, 7 days</span><span class="x">Status</span></div>
   ${list.map(m=>{const i=TEAM.indexOf(m);return `<div class="trow team-t" style="${m.active?'':'opacity:.6'}"><span><span class="t" style="display:block">${m.name}${m===CUR?' (you)':''}</span><span class="s" style="display:block">${m.email}</span></span><span>${roleCell(m,i)}</span><span class="x">${locCell(m,i)}</span><span class="x">${wk(m.name)}</span><span class="x" style="display:flex;flex-direction:column;align-items:flex-start"><span class="s" style="margin:0">${m.active?m.last:'Deactivated'}</span>${act(m,i)}</span></div>`;}).join('')}</div>
-  <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Invite someone</b><label class="field">Email<input id="i-email" type="email" value="${esc(M.inv.email)}" placeholder="name@example.com"></label>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Add someone with a join code</b><div class="s" style="margin:0">Pick their role and store. They enter the code when they sign up and land in the right place.</div>
+  <label class="field">Who's it for? (optional)<input id="i-for" value="${esc(M.inv.for||'')}" placeholder="e.g. Chris"></label>
   <label class="field">Role<select id="i-role">${invRoles.map(r=>`<option value="${r}" ${M.inv.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select></label>
-  <label class="field">Location<select id="i-loc">${invLocs.map(l=>`<option ${M.inv.loc===l?'selected':''}>${l}</option>`).join('')}</select></label>
-  <button class="btn sm" data-invite>Send invite</button><div class="s">Invites expire after 7 days and only work for that email.</div>
-  <b style="margin-top:6px">Pending invites</b>${pend.length?pend.map(v=>{const i=INVITES.indexOf(v);return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><span style="display:block;font-size:14px">${esc(v.email)}</span><span class="s" style="display:block">${ROLE[v.role]} · ${esc(v.loc)} · expires in ${7-v.day} days</span></span><button class="link" style="align-self:auto;color:#DC2626" data-revoke="${i}">Revoke</button></div>`;}).join(''):'<div class="s">None</div>'}</div></div>
+  <label class="field">Store<select id="i-loc">${invLocs.map(l=>`<option ${M.inv.loc===l?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+  <button class="btn sm" data-makecode>Create code</button>
+  ${lc?`<div style="background:var(--bluebg);border-radius:14px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center"><span class="s" style="margin:0">Code for ${esc(lc.for||'a new '+lc.role)}</span><span class="disp" style="font-size:32px;letter-spacing:.08em">${lc.code}</span><span class="s" style="margin:0">${ROLE[lc.role]} · ${esc(locsText(lc.locs))} · works once · expires in 7 days</span><span style="display:flex;gap:8px;align-items:center"><button class="ghost sm" data-copycode="${lc.code}">Copy code</button><span class="s" id="cc-msg" style="margin:0"></span></span></div>`:''}
+  <b style="margin-top:6px">Codes</b><div class="s" style="margin:0">For security, a code is only shown in full when it's created.</div>${codes.length?codes.map(c=>{const st=codeState(c),i=CODES.indexOf(c);return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px"><span><span style="display:block;font-size:14px;font-weight:600;letter-spacing:.04em">${c.code===M.lastCode?c.code:'••••-'+c.code.slice(5)}${c.for?` <span class="s" style="display:inline;font-weight:400;letter-spacing:0">for ${esc(c.for)}</span>`:''}</span><span class="s" style="display:block">${ROLE[c.role]} · ${esc(locsText(c.locs))} · ${st==='waiting'?'waiting, expires in '+(7-c.day)+' days':st==='used'?'used by '+esc(c.usedBy):st}</span></span>${st==='waiting'?`<button class="link" style="align-self:auto;color:#DC2626" data-revoke="${i}">Revoke</button>`:''}</div>`;}).join(''):'<div class="s">No codes yet</div>'}</div></div>
   <div class="card" style="margin-top:18px"><b>What each role can do</b><div class="perm" style="font-weight:600;color:var(--mut)"><span>Permission</span><span>Employee</span><span>Manager</span><span>Owner</span></div>${MATRIX.map(r=>`<div class="perm"><span>${r[0]}</span>${r.slice(1).map(v=>`<span class="${v?'yes':'no'}" aria-label="${v?'Yes':'No'}">${v?'✓':'–'}</span>`).join('')}</div>`).join('')}</div>`;
 }
 /* locations (owner) */
@@ -664,7 +729,7 @@ function dbTables(){
   report_submissions:{cols:['report','product','variant','location','employee','when','status','AI outcome','note'],rows:allSubs().sort((a,b)=>ord(b.s)-ord(a.s)).map(({r,s})=>{const p=P(r.pid);return [r.id,pn(p),p.variant,r.loc,s.who,when(s.day,s.min),ST[s.status].label,s.ai||'reported again',s.note||''];})},
   store_products:{cols:['id','brand','product','variant','size','strength','category','barcode','active','added by','added via','needs review'],rows:CAT.map(p=>[p.id,p.brand,p.name,p.variant,p.size,p.strength,p.category,p.barcode?'linked':'',p.merged?'merged':p.active?'yes':'no',p.addedBy||'',p.via||'',p.review?'yes':''])},
   business_members:{cols:['name','email','role','locations','active','last active'],rows:TEAM.map(m=>[m.name,m.email,ROLE[m.role],locsText(m.locs),m.active?'yes':'no',m.last])},
-  invitations:{cols:['email','role','location','invited by','expires in'],rows:INVITES.map(v=>[v.email,ROLE[v.role],v.loc,v.by||'',(7-v.day)+' days'])},
+  join_codes:{cols:['code','for','role','stores','created by','status'],rows:CODES.slice().reverse().map(c=>{const st=codeState(c);return ['••••-'+c.code.slice(5),c.for||'',ROLE[c.role],locsText(c.locs),c.by,st==='used'?'used by '+c.usedBy:st==='waiting'?'waiting ('+(7-c.day)+' days left)':st];})},
   store_locations:{cols:['name','manager','active staff'],rows:LOCS.map(l=>[l.name,managerOf(l.name).join(', '),TEAM.filter(m=>m.active&&m.role==='employee'&&m.locs.includes(l.name)).length])},
   activity_logs:{cols:['when','who','type','location','action'],rows:LOG.slice().sort((a,b)=>ord(b)-ord(a)).map(l=>[when(l.day,l.min),l.who,l.type,l.loc||'Business',l.text])}};
 }
@@ -715,10 +780,10 @@ $('mgr').addEventListener('click',e=>{
   if(d.active){const p=P(d.active);p.active=!p.active;p.review=false;log(0,nowMin(),CUR.name,'Catalog',`marked ${pn(p)} ${p.variant} ${p.active?'active':'inactive'}`,isOwner()?null:CUR.locs[0]);return renderCatalogList();}
   if(d.merge){const[k,x]=d.merge.split('|');const keep=P(k),gone=P(x);let moved=0;REP.filter(r=>r.pid===x).forEach(r=>{if(isLive(r)){moveReport(r,k);moved++;}else r.pid=k;});gone.active=false;gone.merged=true;
     log(0,nowMin(),CUR.name,'Catalog',`merged ${pn(gone)} ${gone.variant} into ${pn(keep)} ${keep.variant}`,isOwner()?null:CUR.locs[0]);return mtoast(`Merged. ${moved} open report${moved===1?'':'s'} moved onto ${pn(keep)} ${keep.variant}.`);}
-  if('invite' in d){const em=M.inv.email.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){M.teamErr='Enter a valid email address.';return renderMBody();}
-    if(TEAM.find(m=>m.email===em)||INVITES.find(v=>v.email===em)){M.teamErr='That person is already on the team or invited.';return renderMBody();}
-    INVITES.unshift({email:em,role:M.inv.role,loc:M.inv.loc,day:0,by:CUR.name});log(0,nowMin(),CUR.name,'Team',`invited ${em} as ${M.inv.role}`,M.inv.loc==='All locations'?null:M.inv.loc);M.inv.email='';M.teamErr='';return mtoast('Invite sent to '+em+'. In the real app they get an email link.');}
-  if(d.revoke!==undefined){const v=INVITES.splice(+d.revoke,1)[0];log(0,nowMin(),CUR.name,'Team',`revoked the invite for ${v.email}`,v.loc==='All locations'?null:v.loc);return mtoast('Invite revoked.');}
+  if('makecode' in d){const role=M.inv.role,locs=M.inv.loc==='All locations'?LOCS.map(l=>l.name):[M.inv.loc],c={code:newCode(),for:(M.inv.for||'').trim(),role,locs,day:0,by:CUR.name};CODES.push(c);M.lastCode=c.code;
+    log(0,nowMin(),CUR.name,'Team',`created join code ${c.code}${c.for?' for '+c.for:''} (${role}, ${locsText(locs)})`,locs.length===1?locs[0]:null);M.inv.for='';M.teamErr='';return renderMBody();}
+  if(d.copycode){return copy(d.copycode,$('cc-msg'),1);}
+  if(d.revoke!==undefined){const c=CODES[+d.revoke];c.revoked=true;if(M.lastCode===c.code)M.lastCode=null;log(0,nowMin(),CUR.name,'Team',`revoked join code ${c.code}`,c.locs.length===1?c.locs[0]:null);return mtoast('Code '+c.code+' revoked. It can no longer be used.');}
   if(d.deact!==undefined){const m=TEAM[+d.deact];m.active=!m.active;log(0,nowMin(),CUR.name,'Team',`${m.active?'reactivated':'deactivated'} ${m.name}`,isOwner()?null:CUR.locs[0]);return mtoast(m.name+(m.active?' can sign in again.':' can no longer sign in.'));}
   if(d.logtype){M.logType=d.logtype;return renderMBody();}
   if(d.dbt){M.dbt=d.dbt;M.dbq='';return renderMBody();}
@@ -731,7 +796,7 @@ $('mgr').addEventListener('input',e=>{const t=e.target;
   else if(t.id==='c-q'){M.cq=t.value;renderCatalogList();}
   else if(t.id==='db-q'){M.dbq=t.value;renderDb();}
   else if(t.dataset.cnp)M.np[t.dataset.cnp]=t.value;
-  else if(t.id==='i-email')M.inv.email=t.value;
+  else if(t.id==='i-for')M.inv.for=t.value;
   else if(t.id==='l-name')M.newLoc=t.value;});
 $('mgr').addEventListener('change',e=>{const t=e.target;
   if(t.id==='m-loc'){M.loc=t.value;M.sel=null;return renderMBody();}
@@ -755,7 +820,7 @@ $('mgr').addEventListener('change',e=>{const t=e.target;
 $('modal').addEventListener('click',e=>{const t=e.target;if(t.hasAttribute&&t.hasAttribute('data-mx')){$('modal').innerHTML='';if(M.tab==='activity')renderMBody();}});
 
 /* ---------- Start ---------- */
-window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PROFILES[h]&&(!CUR||CUR.name!==PROFILES[h]))show(h);});
 show(location.hash.slice(1));
 }
 </script>

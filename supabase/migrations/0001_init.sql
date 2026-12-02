@@ -120,20 +120,36 @@ create table public.business_members (
 );
 create index business_members_user_idx on public.business_members (user_id) where is_active;
 
--- Invitations
-create table public.invitations (
+-- Join codes: how managers and employees get into a business.
+-- The owner (or a manager, for employees at their own store) creates a
+-- short single-use code that carries the role and store(s). The person
+-- signs up, enters the code, and lands in the right role and store.
+-- Only a hash of the code is stored; the full code is shown once.
+create table public.join_codes (
   id            uuid primary key default gen_random_uuid(),
   business_id   uuid not null references public.businesses(id) on delete cascade,
-  email         text not null check (email = lower(email)),
   role          public.member_role not null check (role <> 'owner'),
-  location_ids  uuid[],
-  token_hash    text not null unique,
-  invited_by    uuid references auth.users(id) on delete set null,
+  location_ids  uuid[] check (location_ids is null or cardinality(location_ids) > 0),  -- null = all locations
+  label         text check (char_length(label) <= 80),       -- "who it's for", optional
+  email         text check (email = lower(email)),            -- optional: lock the code to one email
+  code_hash     text not null unique,
+  code_hint     text not null,                                -- last 4 characters, for lists
+  created_by    uuid references auth.users(id) on delete set null,
   expires_at    timestamptz not null default now() + interval '7 days',
-  accepted_at   timestamptz,
+  used_by       uuid references auth.users(id) on delete set null,
+  used_at       timestamptz,
+  revoked_at    timestamptz,
   created_at    timestamptz not null default now()
 );
-create index invitations_business_idx on public.invitations (business_id, created_at desc);
+create index join_codes_business_idx on public.join_codes (business_id, created_at desc);
+
+-- Failed code attempts, for rate limiting guesses.
+create table public.join_code_attempts (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  created_at  timestamptz not null default now()
+);
+create index join_code_attempts_user_idx on public.join_code_attempts (user_id, created_at desc);
 
 -- ---------------------------------------------------------------------
 -- Membership helpers (used by every policy)
@@ -507,7 +523,8 @@ alter table public.businesses                         enable row level security;
 alter table public.store_locations                    enable row level security;
 alter table public.profiles                           enable row level security;
 alter table public.business_members                   enable row level security;
-alter table public.invitations                        enable row level security;
+alter table public.join_codes                         enable row level security;
+alter table public.join_code_attempts                 enable row level security;
 alter table public.product_categories                 enable row level security;
 alter table public.brands                             enable row level security;
 alter table public.global_products                    enable row level security;
@@ -551,15 +568,13 @@ create policy members_update_manager on public.business_members for update to au
   with check (public.has_role(business_id, '{manager}') and role = 'employee');
 create policy members_delete_owner on public.business_members for delete to authenticated
   using (public.has_role(business_id, '{owner}'));
--- Inserts happen only through create_business() and accept_invitation().
+-- Inserts happen only through create_business() and accept_join_code().
 
--- Invitations
-create policy invitations_select on public.invitations for select to authenticated
-  using (public.has_role(business_id, '{owner,manager}'));
-create policy invitations_delete on public.invitations for delete to authenticated
+-- Join codes: owners see all; managers see employee codes. Writes go through
+-- create_join_code / revoke_join_code / accept_join_code. Attempts: no client access.
+create policy join_codes_select on public.join_codes for select to authenticated
   using (public.has_role(business_id, '{owner}')
          or (public.has_role(business_id, '{manager}') and role = 'employee'));
--- Inserts happen only through create_invitation() (it returns the raw token once).
 
 -- Global catalog: readable by any signed-in user, written only by the service role.
 create policy categories_select on public.product_categories for select to authenticated using (true);
@@ -631,54 +646,121 @@ begin
   return b;
 end $$;
 
--- Create an invitation; returns the raw token once (only its hash is stored).
-create or replace function public.create_invitation(
-  p_business_id uuid, p_email text, p_role public.member_role, p_location_ids uuid[] default null)
+-- Normalize what a person typed: "r7kd m2qx" -> "R7KD-M2QX".
+create or replace function public.normalize_join_code(p text)
+returns text language sql immutable
+set search_path = ''
+as $$
+  select case when char_length(c) = 8 then left(c, 4) || '-' || right(c, 4) else c end
+  from (select upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g')) as c) x
+$$;
+
+-- Create a join code. Owners: managers or employees, any store.
+-- Managers: employees only, and only for stores they manage.
+-- Returns the code once; only its hash is stored.
+create or replace function public.create_join_code(
+  p_business_id  uuid,
+  p_role         public.member_role,
+  p_location_ids uuid[] default null,
+  p_label        text default null,
+  p_email        text default null)
 returns text language plpgsql security definer
 set search_path = ''
 as $$
-declare tok text; inv uuid;
+declare
+  alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  -- no 0/O, 1/I/L
+  bytes bytea; code text := ''; jc uuid; my_locs uuid[];
 begin
-  if p_role = 'owner' then raise exception 'Owners cannot be invited'; end if;
-  if not (public.has_role(p_business_id, '{owner}')
-          or (public.has_role(p_business_id, '{manager}') and p_role = 'employee')) then
+  if p_role = 'owner' then raise exception 'Owners cannot join with a code'; end if;
+  if public.has_role(p_business_id, '{owner}') then
+    null;
+  elsif public.has_role(p_business_id, '{manager}') and p_role = 'employee' then
+    select m.location_ids into my_locs from public.business_members m
+     where m.business_id = p_business_id and m.user_id = auth.uid() and m.is_active;
+    if p_location_ids is null and my_locs is not null then
+      raise exception 'Managers must pick one of their own stores' using errcode = '42501';
+    end if;
+    if my_locs is not null and not (p_location_ids <@ my_locs) then
+      raise exception 'Managers can only create codes for their own stores' using errcode = '42501';
+    end if;
+  else
     raise exception 'Not allowed' using errcode = '42501';
   end if;
-  tok := encode(extensions.gen_random_bytes(32), 'hex');
-  insert into public.invitations (business_id, email, role, location_ids, token_hash, invited_by)
-  values (p_business_id, lower(trim(p_email)), p_role, p_location_ids,
-          encode(extensions.digest(tok, 'sha256'), 'hex'), auth.uid())
-  returning id into inv;
-  perform public.log_activity(p_business_id, 'invitation.created', 'invitation', inv,
-                              jsonb_build_object('role', p_role));
-  return tok;
+  if p_location_ids is not null and exists (
+       select 1 from unnest(p_location_ids) l(id)
+        where not exists (select 1 from public.store_locations s
+                           where s.id = l.id and s.business_id = p_business_id and s.is_active)) then
+    raise exception 'Unknown store';
+  end if;
+
+  bytes := extensions.gen_random_bytes(8);
+  for i in 0..7 loop
+    code := code || substr(alphabet, (get_byte(bytes, i) % 31) + 1, 1);
+    if i = 3 then code := code || '-'; end if;
+  end loop;
+
+  insert into public.join_codes (business_id, role, location_ids, label, email, code_hash, code_hint, created_by)
+  values (p_business_id, p_role, p_location_ids, nullif(trim(p_label), ''), nullif(lower(trim(p_email)), ''),
+          encode(extensions.digest(code, 'sha256'), 'hex'), right(code, 4), auth.uid())
+  returning id into jc;
+  perform public.log_activity(p_business_id, 'join_code.created', 'join_code', jc,
+                              jsonb_build_object('role', p_role, 'location_ids', p_location_ids, 'label', p_label));
+  return code;
 end $$;
 
--- Accept an invitation as the signed-in user (email must match).
-create or replace function public.accept_invitation(p_token text)
-returns uuid language plpgsql security definer
+-- Revoke a code that hasn't been used.
+create or replace function public.revoke_join_code(p_id uuid)
+returns void language plpgsql security definer
 set search_path = ''
 as $$
-declare uid uuid := auth.uid(); inv public.invitations; my_email text;
+declare c public.join_codes;
+begin
+  select * into c from public.join_codes where id = p_id for update;
+  if c.id is null or not (public.has_role(c.business_id, '{owner}')
+       or (public.has_role(c.business_id, '{manager}') and c.role = 'employee' and c.created_by = auth.uid())) then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+  update public.join_codes set revoked_at = now() where id = p_id and used_at is null and revoked_at is null;
+  perform public.log_activity(c.business_id, 'join_code.revoked', 'join_code', c.id, '{}'::jsonb);
+end $$;
+
+-- Join a business with a code, as the signed-in user.
+-- Returns {ok, business_id, role, location_ids} or {ok:false, error}.
+-- A bad code returns ok:false instead of raising, so the failed attempt is
+-- recorded (an exception would roll it back). At most 10 failures per user per hour.
+create or replace function public.accept_join_code(p_code text, p_full_name text default null)
+returns jsonb language plpgsql security definer
+set search_path = ''
+as $$
+declare uid uuid := auth.uid(); c public.join_codes; my_email text; code text := public.normalize_join_code(p_code);
 begin
   if uid is null then raise exception 'Not signed in' using errcode = '42501'; end if;
+  if (select count(*) from public.join_code_attempts a
+       where a.user_id = uid and a.created_at > now() - interval '1 hour') >= 10 then
+    return jsonb_build_object('ok', false, 'error', 'Too many attempts. Try again in an hour.');
+  end if;
   select lower(u.email) into my_email from auth.users u where u.id = uid;
-  select * into inv from public.invitations
-   where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex')
-     and accepted_at is null and expires_at > now()
+  select * into c from public.join_codes
+   where code_hash = encode(extensions.digest(code, 'sha256'), 'hex')
+     and used_at is null and revoked_at is null and expires_at > now()
    for update;
-  if inv.id is null or inv.email <> my_email then
-    raise exception 'Invitation is invalid or expired' using errcode = '42501';
+  if c.id is null or (c.email is not null and c.email <> my_email) then
+    insert into public.join_code_attempts (user_id) values (uid);
+    return jsonb_build_object('ok', false, 'error', 'That code is invalid, already used or expired.');
   end if;
   insert into public.business_members (business_id, user_id, role, location_ids)
-  values (inv.business_id, uid, inv.role, inv.location_ids)
+  values (c.business_id, uid, c.role, c.location_ids)
   on conflict (business_id, user_id) do update
     set is_active = true, location_ids = excluded.location_ids,
         role = case when public.business_members.role = 'owner' then 'owner'::public.member_role
                     else excluded.role end;
-  update public.invitations set accepted_at = now() where id = inv.id;
-  perform public.log_activity(inv.business_id, 'invitation.accepted', 'invitation', inv.id, '{}'::jsonb);
-  return inv.business_id;
+  update public.join_codes set used_by = uid, used_at = now() where id = c.id;
+  if nullif(trim(p_full_name), '') is not null then
+    update public.profiles set full_name = trim(p_full_name) where id = uid;
+  end if;
+  perform public.log_activity(c.business_id, 'join_code.used', 'join_code', c.id,
+                              jsonb_build_object('role', c.role, 'location_ids', c.location_ids));
+  return jsonb_build_object('ok', true, 'business_id', c.business_id, 'role', c.role, 'location_ids', c.location_ids);
 end $$;
 
 -- Severity used for consolidation: low < out on display < out in store.
@@ -1039,8 +1121,10 @@ grant execute on function
   public.try_uuid(text),
   public.status_severity(public.stock_status, public.out_scope),
   public.create_business(text, text, text),
-  public.create_invitation(uuid, text, public.member_role, uuid[]),
-  public.accept_invitation(text),
+  public.normalize_join_code(text),
+  public.create_join_code(uuid, public.member_role, uuid[], text, text),
+  public.revoke_join_code(uuid),
+  public.accept_join_code(text, text),
   public.submit_stock_report(uuid, uuid, uuid, public.stock_status, public.out_scope, uuid, uuid, text),
   public.active_report_count(uuid, uuid, uuid),
   public.set_report_state(uuid, public.report_state, text),

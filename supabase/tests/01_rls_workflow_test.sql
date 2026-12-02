@@ -16,24 +16,34 @@ grant execute on function public._as(text) to authenticated;
 create function public.t(k text) returns text language sql as $$ select v from public._t where _t.k = $1 $$;
 grant execute on function public.t(text) to authenticated;
 
--- owner A registers, invites staff
+-- owner A registers, creates join codes for staff
 set role authenticated; select _as('00000000-0000-0000-0000-00000000000a');
 insert into _t select 'A', create_business('Shop A', 'Main St');
 insert into _t select 'locA', id from store_locations;
-insert into _t select 'inv_e1', create_invitation(t('A')::uuid, 'e1@a.com', 'employee');
-insert into _t select 'inv_e2', create_invitation(t('A')::uuid, 'e2@a.com', 'employee');
-insert into _t select 'inv_e3', create_invitation(t('A')::uuid, 'e3@a.com', 'employee');
-insert into _t select 'inv_ma', create_invitation(t('A')::uuid, 'ma@a.com', 'manager');
+insert into _t select 'inv_e1', create_join_code(t('A')::uuid, 'employee', null, 'E1', 'e1@a.com');
+insert into _t select 'inv_e2', create_join_code(t('A')::uuid, 'employee', array[t('locA')::uuid], 'E2');
+insert into _t select 'inv_e3', create_join_code(t('A')::uuid, 'employee', array[t('locA')::uuid]);
+insert into _t select 'inv_ma', create_join_code(t('A')::uuid, 'manager', array[t('locA')::uuid], 'Store manager');
+select 'code format ok:', t('inv_e2') ~ '^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$';
+insert into store_locations (business_id, name) values (t('A')::uuid, 'Downtown');
+insert into _t select 'locA2', id from store_locations where name = 'Downtown';
 select _as('00000000-0000-0000-0000-00000000000b');
 insert into _t select 'B', create_business('Shop B', 'Other St');
-select _as('00000000-0000-0000-0000-0000000000e1'); select 'accept e1', accept_invitation(t('inv_e1')) = t('A')::uuid;
-select _as('00000000-0000-0000-0000-0000000000e2'); select accept_invitation(t('inv_e2')) is not null;
-select _as('00000000-0000-0000-0000-0000000000e3'); select accept_invitation(t('inv_e3')) is not null;
-select _as('00000000-0000-0000-0000-00000000000c'); select accept_invitation(t('inv_ma')) is not null;
+select _as('00000000-0000-0000-0000-0000000000e1'); select 'accept e1', (accept_join_code(t('inv_e1'), 'Employee One') ->> 'business_id')::uuid = t('A')::uuid;
+select _as('00000000-0000-0000-0000-0000000000e2'); select 'typed loosely ok:', accept_join_code(lower(replace(t('inv_e2'), '-', ' '))) ->> 'role';
+select _as('00000000-0000-0000-0000-0000000000e3'); select accept_join_code(t('inv_e3')) is not null;
+select _as('00000000-0000-0000-0000-00000000000c'); select 'manager stores:', accept_join_code(t('inv_ma')) ->> 'location_ids';
 
 -- wrong email cannot accept; token is single use
 select _as('00000000-0000-0000-0000-00000000000b');
-do $$ begin perform accept_invitation(t('inv_e1')); raise exception 'FAIL reused invite'; exception when insufficient_privilege then raise notice 'PASS invite single-use / email bound'; end $$;
+select 'reused code refused (expect false):', accept_join_code(t('inv_e1')) ->> 'ok';
+select _as('00000000-0000-0000-0000-00000000000a');
+insert into _t select 'locked', create_join_code(t('A')::uuid, 'employee', null, null, 'someone@a.com');
+select _as('00000000-0000-0000-0000-00000000000b');
+select 'email-locked code refused for other email (expect false):', accept_join_code(t('locked')) ->> 'ok';
+select 'B is not a member of A (expect f):', exists(select 1 from business_members where business_id = t('A')::uuid and user_id = auth.uid());
+select accept_join_code('ZZZZ-ZZZZ') from generate_series(1, 9);
+select 'after 11 failures (expect rate limit):', accept_join_code(t('locked')) ->> 'error';
 
 -- employee creates catalog products
 select _as('00000000-0000-0000-0000-0000000000e1');
@@ -89,7 +99,7 @@ select 'B sees A rows (expect all 0):',
  (select count(*) from inventory_reports where business_id=t('A')::uuid), (select count(*) from report_submissions where business_id=t('A')::uuid),
  (select count(*) from product_images where business_id=t('A')::uuid), (select count(*) from ai_recognition_results where business_id=t('A')::uuid),
  (select count(*) from activity_logs where business_id=t('A')::uuid), (select count(*) from store_product_aliases where business_id=t('A')::uuid),
- (select count(*) from product_identification_corrections where business_id=t('A')::uuid), (select count(*) from invitations where business_id=t('A')::uuid),
+ (select count(*) from product_identification_corrections where business_id=t('A')::uuid), (select count(*) from join_codes where business_id=t('A')::uuid),
  (select count(*) from profiles where id <> auth.uid());
 do $$ begin insert into store_products (business_id, brand, name) values (t('A')::uuid, 'X', 'Y'); raise exception 'FAIL cross insert';
  exception when insufficient_privilege then raise notice 'PASS cross-tenant insert blocked'; end $$;
@@ -114,11 +124,15 @@ select _as('00000000-0000-0000-0000-00000000000c'); select 'manager reads A phot
 
 -- roles
 select _as('00000000-0000-0000-0000-0000000000e1');
-do $$ begin perform create_invitation(t('A')::uuid, 'x@a.com', 'employee'); raise exception 'FAIL';
- exception when insufficient_privilege then raise notice 'PASS employee cannot invite'; end $$;
+do $$ begin perform create_join_code(t('A')::uuid, 'employee', array[t('locA')::uuid]); raise exception 'FAIL';
+ exception when insufficient_privilege then raise notice 'PASS employee cannot create codes'; end $$;
 select _as('00000000-0000-0000-0000-00000000000c');
-do $$ begin perform create_invitation(t('A')::uuid, 'x@a.com', 'manager'); raise exception 'FAIL';
- exception when insufficient_privilege then raise notice 'PASS manager cannot invite managers'; end $$;
+do $$ begin perform create_join_code(t('A')::uuid, 'manager', array[t('locA')::uuid]); raise exception 'FAIL';
+ exception when insufficient_privilege then raise notice 'PASS manager cannot create manager codes'; end $$;
+do $$ begin perform create_join_code(t('A')::uuid, 'employee', array[t('locA2')::uuid]); raise exception 'FAIL';
+ exception when insufficient_privilege then raise notice 'PASS manager cannot create codes for another store'; end $$;
+select 'manager makes employee code for own store:', create_join_code(t('A')::uuid, 'employee', array[t('locA')::uuid], 'New hire') is not null;
+select 'manager sees codes (employee only):', count(*), bool_and(role = 'employee') from join_codes;
 select 'manager promote self (expect 0 rows):'; update business_members set role='owner' where user_id = auth.uid();
 select _as('00000000-0000-0000-0000-00000000000a');
 do $$ begin update business_members set role='manager' where user_id = auth.uid(); raise exception 'FAIL';

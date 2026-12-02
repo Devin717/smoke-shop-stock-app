@@ -11,7 +11,7 @@ An employee photographs a product that's running low or sold out. The app identi
 | Path | What it is |
 | --- | --- |
 | `docs/index.html` | Clickable demo of the employee phone app and the manager dashboard. Sample data only, AI simulated. |
-| `supabase/migrations/0001_init.sql` | Full Supabase schema: 17 tables, indexes, Row Level Security, storage policies and RPCs. |
+| `supabase/migrations/0001_init.sql` | Full Supabase schema: 18 tables, indexes, Row Level Security, storage policies and RPCs. |
 | `supabase/tests/` | Local test harness proving tenant isolation and the reporting workflow. |
 
 ## Try the demo
@@ -20,11 +20,16 @@ Open `docs/index.html` in any browser. No build step.
 
 To host it on GitHub Pages: **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/docs`**. Pages needs a public repo on GitHub's free plan.
 
-The demo opens on a profile picker. Each profile sees only what its role allows:
+The demo opens on a welcome screen with two ways in, plus demo accounts to look around with:
+
+- **Create a business account (owners):** name, email, business name and stores. The owner lands in their console and is prompted to add their team.
+- **Join with a code (managers and employees):** the owner, or a manager for their own store, creates a join code that carries the person's role and store. The person enters it, creates their account, and lands in the right view. Codes work once and expire after 7 days.
+
+Each role sees only what it's allowed to:
 
 - **Employee (phone app, limited):** scan with a demo photo or your own, confirm the product, pick a status and submit. A product that isn't in the catalog gets added by scanning it: the AI fills in brand, product, flavor, size, strength and category, and the employee confirms. Also includes a no-signal mode, "My reports" with status fixes, and a profile page listing what the employee can and can't do.
-- **Manager (one store):** reports for their store only, with filters, grouping, bulk actions, product correction and order sheet export. Catalog edits, approving products that staff added by scanning, and merging duplicates. Can invite and deactivate employees at their store.
-- **Owner (everything):** an overview of every location, all reports, the full team (roles, managers, locations), locations, activity, AI accuracy, settings, and a database view of every table with CSV copy.
+- **Manager (one store):** a Today view of their store, reports for their store only, with filters, grouping, bulk actions, product correction and order sheet export. Catalog edits, approving products that staff added by scanning, and merging duplicates. Can create join codes for employees at their store and deactivate them.
+- **Owner (everything):** sets up the business, creates join codes for managers and employees, decides who works at which store, and oversees an overview of every location, all reports, the full team (roles, managers, locations), locations, activity, AI accuracy, settings, and a database view of every table with CSV copy.
 
 All three profiles share one dataset, so a report sent from the phone appears on the dashboards. Nothing is saved between page loads.
 
@@ -40,6 +45,7 @@ Key design points:
 
 - **Multi-tenant:** every tenant row carries `business_id`; composite foreign keys stop cross-business links; RLS on every table.
 - **Roles:** owner, manager, employee, enforced in policies and RPCs. A business always keeps at least one owner.
+- **Join codes:** `create_join_code` makes a single-use `XXXX-XXXX` code (no look-alike characters) carrying a role and store(s). Owners can make manager or employee codes for any store. Managers can only make employee codes for their own stores. Only a hash is stored. `accept_join_code` adds the signed-in user with that role and store, can optionally lock the code to one email, and allows at most 10 failed attempts per user per hour.
 - **Duplicate consolidation:** one active report per location and product variant (partial unique index). Different flavors, sizes and strengths never merge.
 - **AI never saves on its own:** recognition results are stored as `pending` and only resolved by a human confirmation in `submit_stock_report`.
 - **Photos:** private bucket, path `{business_id}/{yyyy}/{mm}/{uuid}.jpg`, tenant-scoped storage policies.
