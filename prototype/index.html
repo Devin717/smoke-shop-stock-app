@@ -332,6 +332,8 @@ let WQ=Promise.resolve();
 const W=fn=>{const p=WQ.then(fn);WQ=p.catch(()=>{});return p;};
 const fail=e=>{console.error(e);toast(e&&e.code==='invalid_argument'?"You don't have permission to change this. Ask the owner to share it with you as an editor.":"Couldn't save. Check your connection and try again.");};
 function addLog(text,store,biz){const b=biz||BIZ;if(!b)return Promise.resolve();return W(()=>db.collection('biz/'+b+'/log').add({at:now(),by:ME,text,store:store||null})).catch(()=>{});}
+const BRAND_PACK=[[/\bcali\b/i,6]];
+const brandPack=b=>{const m=BRAND_PACK.find(([re])=>re.test(b||''));return m?m[1]:5;};
 const usableP=p=>p.active&&(p.lineId!=='shared'||p.usable);
 const pkey=(b,l,f,st)=>[b,l,f,st].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9%]/g,'')).join('|');
 
@@ -486,7 +488,7 @@ function phoneHTML(){
     <input class="pin" id="e-q" value="${esc(E.q)}" placeholder="Brand, flavor or strength, e.g. raz blue" aria-label="Search catalog">
     <div class="plist" id="e-res">${prodRows(searchList(E.q),'pick')}</div><button class="pbtn2" data-act="newblank">Add a new product</button></div>`;
   } else if(E.screen==='new'){
-    const np=E.np;const F=[['brand','Brand'],['line','Product line'],['flavor','Flavor'],['puffs','Puff count'],['strength','Nicotine']];
+    const np=E.np;const F=[['brand','Brand'],['line','Product line'],['flavor','Flavor'],['puffs','Puff count'],['strength','Nicotine'],['pack','Vapes per box']];
     h=`<div class="ps">${pback(E.ai?'result':'find')}<div><div class="pt">${E.np.fromAI?'New product found':'New product'}</div><div style="color:var(--pm);font-size:14px;margin-top:8px">${E.np.fromAI?'Filled in by the AI from your photo. Check it, then add it.':'Type what\'s on the package.'} It goes into the community catalog: your shop can use it now, and every shop gets it once a second shop confirms it.</div></div>
     ${F.map(f=>`<label class="pfld">${f[1]}<input class="pin" data-np="${f[0]}" value="${esc(np[f[0]]||'')}"></label>`).join('')}
     <div id="np-err" style="color:#FCA5A5;font-size:13px"></div><button class="pbtn" data-act="savenew" ${E.busy?'disabled':''}>${E.busy?'Saving…':'Add product'}</button></div>`;
@@ -587,7 +589,7 @@ async function aiFill(file){ // manager catalog: fill new-product fields from a 
   try{
     const j=await sample.json(`Read this vape or smoke shop product's packaging. Reply with only JSON {"brand":"","line":"","flavor":"","puffs":"","strength":""}. line is the model name (e.g. "LTX 25K"), puffs like "25,000 puffs", strength like "5%". Use "" for anything you can't read. Never invent text.`,{images:[blob],modelTier:'default'});
     const s=v=>typeof v==='string'?v.slice(0,80):'';
-    S.np={brand:s(j.brand),line:s(j.line),flavor:s(j.flavor),puffs:s(j.puffs),strength:s(j.strength)||'5%'};S.npAI=true;S.npNote='Filled in by the AI. Check it, then save.';
+    S.np={brand:s(j.brand),line:s(j.line),flavor:s(j.flavor),puffs:s(j.puffs),strength:s(j.strength)||'5%',pack:String(brandPack(s(j.brand)))};S.npAI=true;S.npNote='Filled in by the AI. Check it, then save.';
   }catch(e){if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(e&&e.code))AI_IMG=false;S.npNote=AIERR[e&&e.code]||"The AI couldn't read that photo. Type the details instead.";}
   S.npBusy=false;renderLayer();
 }
@@ -623,7 +625,7 @@ async function saveNewProduct(fromPhone){
     let id;const sh=Object.entries(D.shared).find(([i,p])=>p.status!=='rejected'&&p.key===key);
     if(sh){id=sh[0];if(!(sh[1].confirms||{})[BIZ]){await confirmShared(id);toast('Another shop already added this. Your shop just confirmed it.');}}
     else{
-      const body={brand:t('brand'),line:t('line'),flavor:t('flavor'),puffs:t('puffs'),strength:t('strength')||'5%',family:fam(t('flavor')),pack:5,key,addedBy:ME,addedBiz:BIZ,via:(fromPhone?np.fromAI:S.npAI)?'AI scan':'typed in',confirms:{[BIZ]:{by:ME,at:now()}},status:'pending',createdAt:now()};
+      const body={brand:t('brand'),line:t('line'),flavor:t('flavor'),puffs:t('puffs'),strength:t('strength')||'5%',family:fam(t('flavor')),pack:Math.max(1,Math.min(100,parseInt(t('pack'),10)||brandPack(t('brand')))),key,addedBy:ME,addedBiz:BIZ,via:(fromPhone?np.fromAI:S.npAI)?'AI scan':'typed in',confirms:{[BIZ]:{by:ME,at:now()}},status:'pending',createdAt:now()};
       const ref=await W(()=>db.collection('catalog').add(body));id=ref.id;
       if(!D.shared[id]){D.shared=Object.assign({},D.shared,{[id]:body});rebuildProducts();}
       addLog(`added ${body.brand} ${body.line} ${body.flavor} to the community catalog (${body.via})`,fromPhone?shopStore():null);
@@ -766,7 +768,7 @@ function catalogHTML(){
   const list=PRODUCTS.filter(p=>usableP(p)&&(S.cline==='all'||p.lineId===S.cline)&&(S.cfam==='all'||p.family===S.cfam)&&words.every(w=>(p.brand+' '+p.line+' '+p.flavor+' '+p.strength+' '+p.edition).toLowerCase().includes(w)));
   const live=liveIn(myStores()),openOf=id=>live.filter(r=>r.pid===id),inc=incoming(),canMgr=role()!=='employee';
   const groups=[...LINES.map(l=>({id:l.id,title:l.brand+' '+l.line,sub:l.puffs+(l.aka?' · '+l.aka:'')})),{id:'shared',title:'Community catalog',sub:'New products added by shops on the platform'}];
-  const sub=p=>p.lineId!=='shared'?`${esc(p.strength==='0%'?'Zero nicotine':p.strength)}${p.icy?' · icy':''}`:`${esc(pn(p))} · ${esc(p.strength)}${p.verified?' · confirmed by '+p.shops+' shop'+(p.shops===1?'':'s'):' · added by your shop'}`;
+  const sub=p=>p.lineId!=='shared'?`${esc(p.strength==='0%'?'Zero nicotine':p.strength)}${p.icy?' · icy':''}`:`${esc(pn(p))} · ${esc(p.strength)}${' · '+packOf(p)+' per box'}${p.verified?' · confirmed by '+p.shops+' shop'+(p.shops===1?'':'s'):' · added by your shop'}`;
   return phead('Catalog',`${PRODUCTS.filter(usableP).length} products. Every flavor and nicotine strength is its own item, so the AI never mixes them up.`,`<button class="btn" data-act="addprod">${ic('plus')}Add product</button>`)+
   (inc.length?`<div class="card cardpad" style="margin-bottom:16px"><h3 style="font-size:16px">New from other shops</h3><p class="sm mut" style="margin:4px 0 8px">Another shop scanned these in. If you carry one, confirm it and it goes live for every shop.</p><div class="list">${inc.map(p=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="xs mut">${esc(pmeta(p))} · added ${esc(when(p.createdAt).toLowerCase())}</span></span>${canMgr?`<button class="btn2" style="min-height:34px" data-confirm="${esc(p.docId)}">We carry this</button>`:''}</div>`).join('')}</div></div>`:'')+
   `<div class="toolbar"><input class="in" id="cq" value="${esc(S.cq)}" placeholder="Search flavors" aria-label="Search catalog">
@@ -788,7 +790,7 @@ function platformHTML(){
 function addProductDrawer(){
   return `<div class="dhead"><div><h2 style="font-size:22px">Add product</h2><p class="mut sm" style="margin:4px 0 0">Scan the package and let the AI fill this in, or type it.</p></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
   <div class="dbody">${sample&&AI_IMG?`<button class="btn2" style="min-height:52px" data-act="npphoto" ${S.npBusy?'disabled':''}>${ic('scan')}${S.npBusy?'<span class="pulse">Reading the photo…</span>':'Fill from a photo with AI'}</button>`:''}${S.npNote?`<div class="note">${esc(S.npNote)}</div>`:''}
-  ${[['brand','Brand'],['line','Product line'],['flavor','Flavor'],['puffs','Puff count'],['strength','Nicotine']].map(f=>`<label class="fld">${f[1]}<input class="in" id="np-${f[0]}" data-snp="${f[0]}" value="${esc(S.np[f[0]]||'')}"></label>`).join('')}
+  ${[['brand','Brand'],['line','Product line'],['flavor','Flavor'],['puffs','Puff count'],['strength','Nicotine'],['pack','Vapes per box']].map(f=>`<label class="fld">${f[1]}<input class="in" id="np-${f[0]}" data-snp="${f[0]}" value="${esc(S.np[f[0]]||'')}"></label>`).join('')}
   ${S.np_err?`<div class="err">${esc(S.np_err)}</div>`:''}</div><div class="dfoot"><button class="btn" style="flex:1" data-act="saveprod">Save product</button></div>`;
 }
 function teamHTML(){
@@ -890,8 +892,8 @@ document.addEventListener('click',async e=>{
     if(a==='home'){if(E.ctl){E.ctl.abort();E.ctl=null;}E.screen='home';E.tab='home';E.ai=null;E.aiErr='';return render();}
     if(a==='stopai'){if(E.ctl)E.ctl.abort();return;}
     if(a==='result'){E.screen='result';return render();}
-    if(a==='newai'){const sn=E.ai.suggestedNew,se=E.ai.seen;E.np={brand:sn.brand||se.brand,line:sn.line||se.model,flavor:sn.flavor||se.flavor,puffs:sn.puffs||se.puffs,strength:sn.strength||se.nicotine||'5%',fromAI:true};E.screen='new';return render();}
-    if(a==='newblank'){E.np={brand:'',line:'',flavor:E.q.trim(),puffs:'',strength:'5%',fromAI:false};E.screen='new';return render();}
+    if(a==='newai'){const sn=E.ai.suggestedNew,se=E.ai.seen;E.np={brand:sn.brand||se.brand,line:sn.line||se.model,flavor:sn.flavor||se.flavor,puffs:sn.puffs||se.puffs,strength:sn.strength||se.nicotine||'5%',pack:String(brandPack(sn.brand||se.brand)),fromAI:true};E.screen='new';return render();}
+    if(a==='newblank'){E.np={brand:'',line:'',flavor:E.q.trim(),puffs:'',strength:'5%',pack:'',fromAI:false};E.screen='new';return render();}
     if(a==='savenew')return saveNewProduct(true);
     if(d.pick){startQty(d.pick);return render();}
     if(d.status){E.status=d.status;E.autoSt=false;return render();}
