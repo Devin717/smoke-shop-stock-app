@@ -307,18 +307,20 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 /* ---------- Platform + data ---------- */
 const CAT=buildCatalog();
 let db=null,user=null,sample=null,assets=null,downloads=null;
-let ME=null,OWNER=false,AI_IMG=false,BOOT='loading',CANW=null;
-const D={config:undefined,members:{},codes:{},products:{},reports:{},subs:[],log:[]};
+let ME=null,OWNER=false,ADMIN=false,BIZ=null,AI_IMG=false,BOOT='loading',CANW=null;
+const bp=x=>'biz/'+BIZ+'/'+x;
+const D={person:undefined,config:undefined,members:{},codes:{},shared:{},allBiz:{},reports:{},subs:[],log:[]};
 const NAMES={};
 let PMAP={},PRODUCTS=[];
 function rebuildProducts(){
-  const extra=Object.entries(D.products).map(([id,p])=>({id:'x-'+id,docId:id,lineId:'staff',brand:p.brand||'',line:p.line||'',flavor:p.flavor||'',puffs:p.puffs||'',strength:p.strength||'',edition:'Added by staff',pack:p.pack||5,family:p.family||fam(p.flavor||''),icy:icy(p.flavor||''),active:p.active!==false,review:!!p.review,addedBy:p.addedBy,via:p.via,createdAt:p.createdAt}));
+  const extra=Object.entries(D.shared).map(([id,p])=>{const cf=p.confirms||{},n=Object.keys(cf).length,mine=!!(BIZ&&cf[BIZ]),verified=p.status==='approved'||(p.status!=='rejected'&&n>=2);
+    return {id:'c-'+id,docId:id,lineId:'shared',brand:p.brand||'',line:p.line||'',flavor:p.flavor||'',puffs:p.puffs||'',strength:p.strength||'',edition:verified?'Verified':'New · waiting on a second shop',pack:p.pack||5,family:p.family||fam(p.flavor||''),icy:icy(p.flavor||''),active:p.status!=='rejected',verified,mine,usable:p.status!=='rejected'&&(verified||mine),shops:n,addedBy:p.addedBy,addedBiz:p.addedBiz,via:p.via,key:p.key,createdAt:p.createdAt||0,status:p.status||'pending'};});
   PRODUCTS=CAT.concat(extra);PMAP={};PRODUCTS.forEach(p=>PMAP[p.id]=p);
 }
 rebuildProducts();
 const P=id=>PMAP[id]||{id,brand:'Unknown',line:'product',flavor:'(removed)',puffs:'',strength:'',edition:'',family:'',active:false};
 const pn=p=>(p.brand+' '+p.line).trim();
-const packOf=p=>{const v=p&&p.lineId==='staff'?p.pack:((D.config&&D.config.packs)||{})[p&&p.lineId];return Math.max(1,Math.min(100,Number(v)||5));};
+const packOf=p=>{const v=p&&p.lineId==='shared'?p.pack:((D.config&&D.config.packs)||{})[p&&p.lineId];return Math.max(1,Math.min(100,Number(v)||5));};
 const qtyTxt=q=>q?`${q.boxes} box${q.boxes===1?'':'es'}${q.loose?' + '+q.loose+' loose':''} · ${q.units} vape${q.units===1?'':'s'}`:'';
 const pmeta=p=>[p.puffs,p.strength==='0%'?'Zero nicotine':p.strength].filter(Boolean).join(' · ');
 const stores=()=>(D.config&&D.config.stores)||[];
@@ -329,7 +331,9 @@ const nm=id=>id===ME?(NAMES[id]||'You'):(NAMES[id]||'Teammate');
 let WQ=Promise.resolve();
 const W=fn=>{const p=WQ.then(fn);WQ=p.catch(()=>{});return p;};
 const fail=e=>{console.error(e);toast(e&&e.code==='invalid_argument'?"You don't have permission to change this. Ask the owner to share it with you as an editor.":"Couldn't save. Check your connection and try again.");};
-function addLog(text,store){return W(()=>db.collection('log').add({at:now(),by:ME,text,store:store||null})).catch(()=>{});}
+function addLog(text,store,biz){const b=biz||BIZ;if(!b)return Promise.resolve();return W(()=>db.collection('biz/'+b+'/log').add({at:now(),by:ME,text,store:store||null})).catch(()=>{});}
+const usableP=p=>p.active&&(p.lineId!=='shared'||p.usable);
+const pkey=(b,l,f,st)=>[b,l,f,st].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9%]/g,'')).join('|');
 
 /* ---------- Session / role ---------- */
 const S={tab:'',viewAs:lsGet('viewAs')||'owner',viewStore:lsGet('viewStore')||'',viewUid:lsGet('viewUid')||'',picker:false,scan:false,allAct:false,q:'',fstatus:'all',fcat:'all',fline:'all',frange:'all',fgroup:'none',fordered:true,pop:false,checked:new Set(),sel:null,drawer:null,modal:null,cq:'',cline:'all',cfam:'all',cedition:'all',logType:'All',inv:{label:'',role:'employee',store:''},np:{brand:'',line:'',flavor:'',puffs:'',strength:'5%'},npAI:false,npBusy:false,npNote:'',np_err:'',newStore:'',setupName:'',setupStores:'Main store',setupErr:'',joinCode:'',joinErr:'',joinBusy:false,busy:false};
@@ -373,7 +377,7 @@ function draw(){
 let nameBusy=false;
 async function resolveNames(){
   if(!user||nameBusy)return;
-  const ids=new Set([ME,...Object.keys(D.members),...D.subs.map(s=>s.by),...D.log.map(l=>l.by),...Object.values(D.codes).map(c=>c.createdBy),...Object.values(D.codes).map(c=>c.usedBy),...Object.values(D.reports).flatMap(r=>(r.hist||[]).map(h=>h.by)),...Object.values(D.products).map(p=>p.addedBy)].filter(Boolean));
+  const ids=new Set([ME,...Object.keys(D.members),...D.subs.map(s=>s.by),...D.log.map(l=>l.by),...Object.values(D.codes).map(c=>c.createdBy),...Object.values(D.codes).map(c=>c.usedBy),...Object.values(D.reports).flatMap(r=>(r.hist||[]).map(h=>h.by)),...Object.values(D.shared).map(p=>p.addedBy)].filter(Boolean));
   const need=[...ids].filter(id=>!(id in NAMES));if(!need.length)return;
   nameBusy=true;
   try{const ps=await user.profiles(need);let ch=false;need.forEach(id=>{const n=(ps[id]&&ps[id].name)||'';if(NAMES[id]!==n){NAMES[id]=n;ch=true;}});if(ch)render();}catch(e){need.forEach(id=>NAMES[id]='');}
@@ -387,11 +391,8 @@ function page(){
   if(BOOT==='noclaude')return center(`<div class="mark">${ic('scan')}</div><h1 style="font-size:32px">Open this inside Claude</h1><p>This prototype uses Claude's AI and a shared database, so it only runs when opened from claude.ai while signed in.</p>`);
   if(BOOT==='nodb')return center(`<div class="mark">${ic('scan')}</div><h1 style="font-size:32px">Sign in to use the app</h1><p>The shared database isn't available in this view. Open the link in claude.ai while signed in.</p>`);
   if(BOOT==='slow')return center(`<h1 style="font-size:28px">Can't reach the data yet</h1><p>Still trying. Check your connection; this page keeps retrying on its own.</p>`);
-  if(BOOT!=='ready'||D.config===undefined)return center(`<div class="mark pulse">${ic('scan')}</div><p>Loading…</p>`);
-  if(!D.config){
-    if(!OWNER)return center(`<div class="mark">${ic('scan')}</div><h1 style="font-size:32px">Not set up yet</h1><p>The owner hasn't set up this business yet. Check back soon.</p>`);
-    return setupHTML();
-  }
+  if(BOOT!=='ready'||D.person===undefined||(BIZ&&D.config===undefined))return center(`<div class="mark pulse">${ic('scan')}</div><p>Loading…</p>`);
+  if(!BIZ||!D.config)return S.mode==='setup'?setupHTML():startHTML();
   if(OWNER&&S.picker)return pickerHTML();
   const r=role();
   if(!r)return joinHTML();
@@ -415,12 +416,20 @@ function pickerHTML(){
   ${team.length?'':'<p class="xs mut" style="margin:0">Real team members show up here after they join with a code.</p>'}</div>`);
 }
 /* ---------- Setup (owner, first run) ---------- */
+function startHTML(){
+  return center(`<div class="form"><div class="mark">${ic('scan')}</div><h1>Welcome</h1><p class="mut" style="margin:0">Got a join code from your owner or manager? Enter it here. It sets your shop, role and store.</p>
+  ${CANW===false?'<div class="note">Your access to this app is view-only. Ask for Editor access (or Contributor on a Team plan) so you can join.</div>':''}
+  <input class="in mono" id="jc" value="${esc(S.joinCode)}" placeholder="XXXX-XXXX" aria-label="Join code" autocomplete="off" style="min-height:60px;font-size:26px;text-align:center;text-transform:uppercase">
+  ${S.joinErr?`<div class="err">${esc(S.joinErr)}</div>`:''}<button class="btn" style="min-height:48px" data-act="join" ${S.joinBusy?'disabled':''}>${S.joinBusy?'Joining…':'Join'}</button>
+  <div style="display:flex;align-items:center;gap:12px;color:var(--ink3);font-size:13px"><span style="flex:1;height:1px;background:var(--line)"></span>or<span style="flex:1;height:1px;background:var(--line)"></span></div>
+  <button class="btn2" style="min-height:48px" data-act="gosetup">Start a new business</button></div>`);
+}
 function setupHTML(){
-  return center(`<div class="form"><div class="mark">${ic('scan')}</div><h1>Set up your business</h1><p class="mut" style="margin:0">You're the owner. Name your business and stores. You'll add managers and employees next with join codes.</p>
+  return center(`<div class="form"><div class="mark">${ic('scan')}</div><h1>Set up your business</h1><p class="mut" style="margin:0">You'll be the owner. Name your business and stores, then add managers and employees with join codes.</p>
   <label class="fld">Business name<input class="in" id="su-name" value="${esc(S.setupName)}" placeholder="e.g. Cloud Nine Smoke Shop"></label>
   <label class="fld">Stores (one per line)<textarea class="in" id="su-stores" rows="3" style="padding:10px 12px;min-height:80px">${esc(S.setupStores)}</textarea></label>
   ${S.setupErr?`<div class="err">${esc(S.setupErr)}</div>`:''}<button class="btn" style="min-height:48px" data-act="setup" ${S.busy?'disabled':''}>Create business</button>
-  <div class="note">The catalog comes preloaded with 128 vape items: RAZ LTX 25K, FEEN 50K and Beri Crush 50K, every flavor and nicotine strength.</div></div>`);
+  <div class="note">The catalog comes preloaded with 128 vape items (RAZ LTX 25K, FEEN 50K, Beri Crush 50K), plus every new product other shops on the platform have verified.</div><button class="lnk sm" style="align-self:center" data-act="gostart">I have a join code instead</button></div>`);
 }
 /* ---------- Join with a code ---------- */
 function joinHTML(){
@@ -438,7 +447,7 @@ function pnav(){return `<nav class="pnav">${[['home','Home','home'],['history','
 const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening';};
 const mySubs=()=>D.subs.filter(s=>s.by===who()).sort((a,b)=>b.at-a.at);
 function prodRows(list,attr){return list.length?list.map(p=>`<button class="prow" data-${attr}="${esc(p.id)}"><span><span class="n" style="display:block">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="d">${esc(pmeta(p))}${p.edition&&p.edition!=='Core'?' · '+esc(p.edition):''}</span></span>${ic('right')}</button>`).join(''):'<div class="d" style="padding:14px 0;color:var(--pm)">No match. Try another word, or add it as a new product.</div>';}
-function searchList(q){q=q.trim().toLowerCase();const words=q.split(/\s+/).filter(Boolean);return PRODUCTS.filter(p=>p.active&&words.every(w=>(p.brand+' '+p.line+' '+p.flavor+' '+p.strength+' '+p.edition+' '+p.family).toLowerCase().includes(w))).slice(0,40);}
+function searchList(q){q=q.trim().toLowerCase();const words=q.split(/\s+/).filter(Boolean);return PRODUCTS.filter(p=>usableP(p)&&words.every(w=>(p.brand+' '+p.line+' '+p.flavor+' '+p.strength+' '+p.edition+' '+p.family).toLowerCase().includes(w))).slice(0,40);}
 function phoneHTML(){
   const st=shopStore(),c=E.chosen&&P(E.chosen);let h='';
   if(!st)return `<div class="ps"><div class="pt">No store assigned</div><div class="pbanner">Ask your owner to assign you to a store.</div></div>`;
@@ -478,7 +487,7 @@ function phoneHTML(){
     <div class="plist" id="e-res">${prodRows(searchList(E.q),'pick')}</div><button class="pbtn2" data-act="newblank">Add a new product</button></div>`;
   } else if(E.screen==='new'){
     const np=E.np;const F=[['brand','Brand'],['line','Product line'],['flavor','Flavor'],['puffs','Puff count'],['strength','Nicotine']];
-    h=`<div class="ps">${pback(E.ai?'result':'find')}<div><div class="pt">${E.np.fromAI?'New product found':'New product'}</div><div style="color:var(--pm);font-size:14px;margin-top:8px">${E.np.fromAI?'Filled in by the AI from your photo. Check it, then add it. Your manager approves new products.':'Type what\'s on the package. Your manager approves new products.'}</div></div>
+    h=`<div class="ps">${pback(E.ai?'result':'find')}<div><div class="pt">${E.np.fromAI?'New product found':'New product'}</div><div style="color:var(--pm);font-size:14px;margin-top:8px">${E.np.fromAI?'Filled in by the AI from your photo. Check it, then add it.':'Type what\'s on the package.'} It goes into the community catalog: your shop can use it now, and every shop gets it once a second shop confirms it.</div></div>
     ${F.map(f=>`<label class="pfld">${f[1]}<input class="pin" data-np="${f[0]}" value="${esc(np[f[0]]||'')}"></label>`).join('')}
     <div id="np-err" style="color:#FCA5A5;font-size:13px"></div><button class="pbtn" data-act="savenew" ${E.busy?'disabled':''}>${E.busy?'Saving…':'Add product'}</button></div>`;
   } else if(E.screen==='qty'){
@@ -524,7 +533,7 @@ async function shrink(file){
     return arr.length?new Blob([arr],{type:'image/jpeg'}):file;
   }catch(e){return file;}
 }
-function catalogLines(){return PRODUCTS.filter(p=>p.active).map(p=>`${p.id} | ${pn(p)} (${p.puffs}) | ${p.flavor} | ${p.strength}`).join('\n');}
+function catalogLines(){return PRODUCTS.filter(p=>p.active).map(p=>`${p.id} | ${pn(p)}${p.puffs?' ('+p.puffs+')':''} | ${p.flavor} | ${p.strength}`).join('\n');}
 function aiPrompt(){
   return `You identify disposable vape products in photos taken by smoke shop employees.
 
@@ -593,46 +602,63 @@ async function submitReport(){
     const a=E.ai,ms=a?a.allMatches:[];
     const ai=a?{outcome:ms[0]&&ms[0].id===pid?'top1':ms.some(m=>m.id===pid)?'topk':ms.length?'corrected':'manual',suggested:ms[0]?ms[0].id:null,conf:ms[0]?ms[0].confidence:null}:null;
     const cur=D.reports[rid],live=cur&&(cur.state==='open'||cur.state==='ordered');let cycle,prev=0;
-    if(live){cycle=cur.cycle;prev=D.subs.filter(s=>s.rid===rid&&s.cycle===cycle).length;await W(()=>db.doc('reports/'+rid).update({updatedAt:now()}));}
-    else{cycle=(cur&&cur.cycle||0)+1;await W(()=>db.doc('reports/'+rid).set({pid,store:st,state:'open',cycle,openedAt:now(),updatedAt:now(),prevClosedAt:cur&&cur.closedAt||null,hist:[]}));}
+    if(live){cycle=cur.cycle;prev=D.subs.filter(s=>s.rid===rid&&s.cycle===cycle).length;await W(()=>db.doc(bp('reports/')+rid).update({updatedAt:now()}));}
+    else{cycle=(cur&&cur.cycle||0)+1;await W(()=>db.doc(bp('reports/')+rid).set({pid,store:st,state:'open',cycle,openedAt:now(),updatedAt:now(),prevClosedAt:cur&&cur.closedAt||null,hist:[]}));}
     const pk=packOf(P(pid)),qty={boxes:E.qty.boxes,loose:E.qty.loose,pack:pk,units:E.qty.boxes*pk+E.qty.loose};
-    await W(()=>db.collection('subs').add({rid,cycle,pid,store:st,by:ME,status,note:E.note.trim().slice(0,300),at:now(),photo,ai,qty}));
+    await W(()=>db.collection(bp('subs')).add({rid,cycle,pid,store:st,by:ME,status,note:E.note.trim().slice(0,300),at:now(),photo,ai,qty}));
+    if(pid.startsWith('c-')){const sp=P(pid);if(!sp.mine&&sp.active)confirmShared(sp.docId).catch(()=>{});}
     E.last={pid,status,prev,qty};E.screen='done';E.ai=null;
   }catch(e){fail(e);}
   E.busy=false;render();
 }
 async function saveNewProduct(fromPhone){
   const np=fromPhone?E.np:S.np;const t=k=>String(np[k]||'').trim().slice(0,80);
-  if(!t('brand')||!t('flavor'))return fromPhone?($('np-err').textContent='Brand and flavor are required.'):(S.np_err='Brand and flavor are required.',renderLayer());
-  const key=[t('brand'),t('line'),t('flavor'),t('strength')].map(x=>x.toLowerCase().replace(/[^a-z0-9%]/g,'')).join('|');
-  const dupe=PRODUCTS.find(p=>p.active&&[p.brand,p.line,p.flavor,p.strength].map(x=>x.toLowerCase().replace(/[^a-z0-9%]/g,'')).join('|')===key);
-  if(dupe){const m='Already in the catalog: '+pn(dupe)+' · '+dupe.flavor+'.';return fromPhone?($('np-err').textContent=m):(S.np_err=m,renderLayer());}
-  const body={brand:t('brand'),line:t('line'),flavor:t('flavor'),puffs:t('puffs'),strength:t('strength')||'5%',family:fam(t('flavor')),addedBy:ME,via:(fromPhone?np.fromAI:S.npAI)?'AI scan':'typed in',review:fromPhone&&!isOwnerView()&&role()!=='manager',active:true,createdAt:now()};
+  const say=m=>fromPhone?($('np-err').textContent=m):(S.np_err=m,renderLayer());
+  if(!t('brand')||!t('flavor'))return say('Brand and flavor are required.');
+  const key=pkey(t('brand'),t('line'),t('flavor'),t('strength')||'5%');
+  const dupe=CAT.find(p=>pkey(p.brand,p.line,p.flavor,p.strength)===key);
+  if(dupe)return say('Already in the catalog: '+pn(dupe)+' · '+dupe.flavor+'.');
   if(fromPhone){E.busy=true;render();}
   try{
-    const ref=await W(()=>db.collection('products').add(body));
-    D.products[ref.id]=body;rebuildProducts();
-    addLog(`added product ${body.brand} ${body.line} ${body.flavor} (${body.via})`,fromPhone?shopStore():null);
-    if(fromPhone){E.busy=false;startQty('x-'+ref.id);render();}
-    else{S.np={brand:'',line:'',flavor:'',puffs:'',strength:'5%'};S.npAI=false;S.npNote='';S.np_err='';S.drawer=null;render();toast('Product added.');}
+    let id;const sh=Object.entries(D.shared).find(([i,p])=>p.status!=='rejected'&&p.key===key);
+    if(sh){id=sh[0];if(!(sh[1].confirms||{})[BIZ]){await confirmShared(id);toast('Another shop already added this. Your shop just confirmed it.');}}
+    else{
+      const body={brand:t('brand'),line:t('line'),flavor:t('flavor'),puffs:t('puffs'),strength:t('strength')||'5%',family:fam(t('flavor')),pack:5,key,addedBy:ME,addedBiz:BIZ,via:(fromPhone?np.fromAI:S.npAI)?'AI scan':'typed in',confirms:{[BIZ]:{by:ME,at:now()}},status:'pending',createdAt:now()};
+      const ref=await W(()=>db.collection('catalog').add(body));id=ref.id;
+      if(!D.shared[id]){D.shared=Object.assign({},D.shared,{[id]:body});rebuildProducts();}
+      addLog(`added ${body.brand} ${body.line} ${body.flavor} to the community catalog (${body.via})`,fromPhone?shopStore():null);
+    }
+    if(fromPhone){E.busy=false;startQty('c-'+id);render();}
+    else{S.np={brand:'',line:'',flavor:'',puffs:'',strength:'5%'};S.npAI=false;S.npNote='';S.np_err='';S.drawer=null;render();if(!sh)toast('Added to the community catalog.');}
   }catch(e){if(fromPhone){E.busy=false;render();}fail(e);}
+}
+async function confirmShared(id){
+  const p=D.shared[id];if(!p||(p.confirms||{})[BIZ])return;
+  await W(()=>db.doc('catalog/'+id).update({confirms:{[BIZ]:{by:ME,at:now()}}}));
+  addLog(`confirmed ${p.brand} ${p.line} ${p.flavor} in the community catalog`,null);
+}
+async function unconfirmShared(id){
+  const p=D.shared[id];if(!p)return;const body=JSON.parse(JSON.stringify(p));delete body.confirms[BIZ];
+  if(!Object.keys(body.confirms).length)body.status='rejected';
+  await W(()=>db.doc('catalog/'+id).set(body));
+  addLog(`removed ${p.brand} ${p.line} ${p.flavor} from your catalog`,null);
 }
 async function setReportState(rid,state,reason){
   const r=D.reports[rid];if(!r)return;
   const text=state==='ordered'?'marked ordered':state==='restocked'?'marked restocked':'dismissed'+(reason?' ('+reason+')':'');
   const hist=(r.hist||[]).concat([{at:now(),by:ME,text}]).slice(-30);
   const patch={state,updatedAt:now(),hist};if(state==='restocked'||state==='dismissed'){patch.closedAt=now();patch.closedBy=ME;patch.reason=reason||null;}
-  await W(()=>db.doc('reports/'+rid).update(patch));
+  await W(()=>db.doc(bp('reports/')+rid).update(patch));
   addLog(`${text} · ${pn(P(r.pid))} ${P(r.pid).flavor}`,r.store);
 }
 async function moveReport(rid,newPid){
   const r=REPS.find(x=>x.rid===rid);if(!r||newPid===r.pid)return;
   const trid=r.store+'__'+newPid,t=D.reports[trid],tlive=t&&(t.state==='open'||t.state==='ordered');
   let cycle;
-  if(tlive){cycle=t.cycle;await W(()=>db.doc('reports/'+trid).update({updatedAt:now(),hist:(t.hist||[]).concat([{at:now(),by:ME,text:`merged in ${r.subs.length} report${r.subs.length===1?'':'s'} from ${P(r.pid).flavor}`}]).slice(-30)}));}
-  else{cycle=(t&&t.cycle||0)+1;await W(()=>db.doc('reports/'+trid).set({pid:newPid,store:r.store,state:'open',cycle,openedAt:now(),updatedAt:now(),prevClosedAt:t&&t.closedAt||null,hist:[{at:now(),by:ME,text:`corrected from ${pn(P(r.pid))} ${P(r.pid).flavor}`}]}));}
-  for(const s of r.subs)await W(()=>db.doc('subs/'+s.id).update({rid:trid,pid:newPid,cycle,movedFrom:r.pid}));
-  await W(()=>db.doc('reports/'+rid).update({state:'dismissed',closedAt:now(),closedBy:ME,reason:'Moved to the right product',updatedAt:now(),hist:(D.reports[rid].hist||[]).concat([{at:now(),by:ME,text:'moved to '+P(newPid).flavor}]).slice(-30)}));
+  if(tlive){cycle=t.cycle;await W(()=>db.doc(bp('reports/')+trid).update({updatedAt:now(),hist:(t.hist||[]).concat([{at:now(),by:ME,text:`merged in ${r.subs.length} report${r.subs.length===1?'':'s'} from ${P(r.pid).flavor}`}]).slice(-30)}));}
+  else{cycle=(t&&t.cycle||0)+1;await W(()=>db.doc(bp('reports/')+trid).set({pid:newPid,store:r.store,state:'open',cycle,openedAt:now(),updatedAt:now(),prevClosedAt:t&&t.closedAt||null,hist:[{at:now(),by:ME,text:`corrected from ${pn(P(r.pid))} ${P(r.pid).flavor}`}]}));}
+  for(const s of r.subs)await W(()=>db.doc(bp('subs/')+s.id).update({rid:trid,pid:newPid,cycle,movedFrom:r.pid}));
+  await W(()=>db.doc(bp('reports/')+rid).update({state:'dismissed',closedAt:now(),closedBy:ME,reason:'Moved to the right product',updatedAt:now(),hist:(D.reports[rid].hist||[]).concat([{at:now(),by:ME,text:'moved to '+P(newPid).flavor}]).slice(-30)}));
   addLog(`corrected a report from ${pn(P(r.pid))} ${P(r.pid).flavor} to ${pn(P(newPid))} ${P(newPid).flavor}`,r.store);
   S.sel=trid;
 }
@@ -641,20 +667,21 @@ async function moveReport(rid,newPid){
 const NAV={manager:[['today','Home','home'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users']],
   owner:[['overview','Home','home'],['reports','Reports','inbox'],['catalog','Catalog','box'],['team','Team','users'],['settings','Settings','gear']]};
 const multi=()=>myStores().length>1;
+const incoming=()=>role()==='employee'?[]:PRODUCTS.filter(p=>p.lineId==='shared'&&p.active&&!p.verified&&!p.mine);
 function shownReps(){
   const q=S.q.trim().toLowerCase(),ids=S.fstore&&S.fstore!=='all'&&myStores().includes(S.fstore)?[S.fstore]:myStores();
   return liveIn(ids).filter(r=>{const p=P(r.pid);return (S.fordered||r.state==='open')&&(S.fstatus==='all'||r.status===S.fstatus)&&(S.fline==='all'||p.lineId===S.fline)&&(S.frange==='all'||(S.frange==='today'?isToday(r.last):r.last>now()-7*DAY))&&(!q||(pn(p)+' '+p.flavor+' '+p.strength).toLowerCase().includes(q));})
    .sort((a,b)=>ST[b.status].rank-ST[a.status].rank||b.last-a.last);
 }
 function dashHTML(){
-  const nav=NAV[role()];if(!nav.find(t=>t[0]===S.tab))S.tab=nav[0][0];
-  const cnt={reports:liveIn(myStores()).filter(r=>r.state==='open').length||'',catalog:PRODUCTS.filter(p=>p.review&&p.active).length||''};
+  const nav=NAV[role()].concat(ADMIN&&isOwnerView()?[['platform','Platform','grid']]:[]);if(!nav.find(t=>t[0]===S.tab))S.tab=nav[0][0];
+  const cnt={reports:liveIn(myStores()).filter(r=>r.state==='open').length||'',catalog:incoming().length||''};
   return `<div class="app"><aside class="side"><div class="biz"><span class="mark">${ic('scan')}</span><span><b>${esc(D.config.name)}</b><span class="xs mut">${isOwnerView()?'Owner':'Manager · '+esc(myStores().map(storeName).join(', '))}</span></span></div>
   <button class="btn sidescan" data-act="dscan">${ic('scan')}Scan a product</button>
   ${multi()?`<div class="locsel"><select class="sel" id="fstore" aria-label="Store" style="min-height:36px;font-size:13px"><option value="all">All stores</option>${myStores().map(s=>`<option value="${esc(s)}" ${S.fstore===s?'selected':''}>${esc(storeName(s))}</option>`).join('')}</select></div>`:''}
   <nav class="nav">${nav.map(t=>`<button data-mtab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}>${ic(t[2])}${t[1]}${cnt[t[0]]?`<span class="cnt">${cnt[t[0]]}</span>`:''}</button>`).join('')}</nav>
   <div class="foot"><span class="av">${esc(initials(nm(who())))}</span><span style="flex:1;font-size:13px"><b style="font-weight:500">${esc(nm(who())||ROLE[role()])}</b><br><span class="mut">${ROLE[role()]}</span></span>${OWNER?'<button class="lnk xs" data-act="signout">Sign out</button>':''}</div></aside>
-  <main class="main">${({overview:homeHTML,today:homeHTML,reports:reportsHTML,catalog:catalogHTML,team:teamHTML,settings:settingsHTML}[S.tab])()}</main></div>`;
+  <main class="main">${({overview:homeHTML,today:homeHTML,reports:reportsHTML,catalog:catalogHTML,team:teamHTML,settings:settingsHTML,platform:platformHTML}[S.tab])()}</main></div>`;
 }
 function scopeIds(){return S.fstore&&S.fstore!=='all'&&myStores().includes(S.fstore)?[S.fstore]:myStores();}
 function actList(){const ids=myStores();return D.log.concat(D.subs.map(x=>({at:x.at,by:x.by,store:x.store,text:`reported ${pn(P(x.pid))} ${P(x.pid).flavor} as ${ST[x.status]?ST[x.status].label.toLowerCase():'?'}`}))).filter(l=>isOwnerView()||ids.includes(l.store)||l.by===who()).sort((a,b)=>b.at-a.at);}
@@ -662,10 +689,10 @@ const actRow=l=>`<div class="li" style="align-items:flex-start"><span style="dis
 function homeHTML(){
   const ids=scopeIds(),L=liveIn(ids),c=s=>L.filter(r=>r.status===s).length,today=D.subs.filter(s=>ids.includes(s.store)&&isToday(s.at));
   const need=L.filter(r=>r.status!=='low').sort((a,b)=>(a.state==='ordered')-(b.state==='ordered')||ST[b.status].rank-ST[a.status].rank||b.last-a.last);
-  const rv=PRODUCTS.filter(p=>p.review&&p.active).length,acts=actList();
+  const rv=incoming().length,acts=actList();
   const storeCard=sid=>{const Sx=L.filter(r=>r.store===sid);return `<button class="card cardpad" data-gostore="${esc(sid)}" style="text-align:left"><h3 style="font-size:17px">${esc(storeName(sid))}</h3><div class="mini"><div><span class="xs mut">Out</span><b style="color:var(--store)">${Sx.filter(r=>r.status==='store').length}</b></div><div><span class="xs mut">Empty</span><b>${Sx.filter(r=>r.status==='display').length}</b></div><div><span class="xs mut">Low</span><b>${Sx.filter(r=>r.status==='low').length}</b></div><div><span class="xs mut">On order</span><b>${Sx.filter(r=>r.state==='ordered').length}</b></div></div></button>`;};
   return phead(`${greet()}, ${esc((nm(who())||'there').split(' ')[0])}`,esc(D.config.name)+' · '+esc(ids.map(storeName).join(', ')),`<button class="btn hscan" data-act="dscan">${ic('scan')}Scan a product</button>`)+
-  (rv?`<button class="card cardpad notice" data-mtab="catalog"><span><b style="font-weight:500">${rv} new product${rv===1?'':'s'} from staff</b><span class="sm mut" style="display:block">Added with AI scans. Approve or reject them in Catalog.</span></span>${ic('right')}</button>`:'')+
+  (rv?`<button class="card cardpad notice" data-mtab="catalog"><span><b style="font-weight:500">${rv} new product${rv===1?'':'s'} from other shops</b><span class="sm mut" style="display:block">Confirm the ones you carry so every shop gets them.</span></span>${ic('right')}</button>`:'')+
   `<div class="stats"><div><span class="sm mut">Store is out</span><b style="color:var(--store)">${c('store')}</b></div><div><span class="sm mut">Shelf empty</span><b>${c('display')}</b></div><div><span class="sm mut">Running low</span><b>${c('low')}</b></div><div><span class="sm mut">Reports today</span><b>${today.length}</b></div></div>
   ${isOwnerView()&&ids.length>1?`<div class="grid2" style="margin-bottom:16px">${ids.map(storeCard).join('')}</div>`:''}
   <div class="grid2"><div class="card cardpad"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h3 style="font-size:16px">Needs attention</h3><button class="lnk sm" data-mtab="reports">All reports</button></div>
@@ -683,7 +710,7 @@ function reportsHTML(){
   <div class="toolbar"><input class="in" id="q" value="${esc(S.q)}" placeholder="Search flavor or product" aria-label="Search reports">
   <div class="seg" role="group" aria-label="Status">${[['all','All'],['store','Out'],['display','Empty'],['low','Low']].map(c=>`<button data-fstatus="${c[0]}" aria-pressed="${S.fstatus===c[0]}">${c[1]}</button>`).join('')}</div>
   <div style="position:relative;margin-left:auto"><button class="btn2" data-act="pop" aria-expanded="${S.pop}">${ic('filter')}Filters${fc?' · '+fc:''}</button>${S.pop?`<div class="pop">
-  <label class="fld">Product line<select class="sel" id="fline"><option value="all">All lines</option>${LINES.map(l=>`<option value="${l.id}" ${S.fline===l.id?'selected':''}>${esc(l.brand+' '+l.line)}</option>`).join('')}<option value="staff" ${S.fline==='staff'?'selected':''}>Added by staff</option></select></label>
+  <label class="fld">Product line<select class="sel" id="fline"><option value="all">All lines</option>${LINES.map(l=>`<option value="${l.id}" ${S.fline===l.id?'selected':''}>${esc(l.brand+' '+l.line)}</option>`).join('')}<option value="shared" ${S.fline==='shared'?'selected':''}>Community catalog</option></select></label>
   <label class="fld">Reported<select class="sel" id="frange"><option value="all">Any time</option><option value="today" ${S.frange==='today'?'selected':''}>Today</option><option value="7" ${S.frange==='7'?'selected':''}>Last 7 days</option></select></label>
   <label class="fld">Group by<select class="sel" id="fgroup"><option value="none">Nothing</option><option value="line" ${S.fgroup==='line'?'selected':''}>Product line</option><option value="family" ${S.fgroup==='family'?'selected':''}>Flavor family</option>${ids.length>1?`<option value="store" ${S.fgroup==='store'?'selected':''}>Store</option>`:''}</select></label>
   <label style="display:flex;justify-content:space-between;align-items:center;font-size:14px">Include ordered<button class="tog" role="switch" aria-checked="${S.fordered}" data-act="ford" aria-label="Include ordered"></button></label>
@@ -696,7 +723,7 @@ function reportDrawer(){
   const r=REPS.find(x=>x.rid===S.sel&&x.live&&myStores().includes(x.store));if(!r)return '';
   const p=P(r.pid);
   const tl=[...r.subs.map(s=>({at:s.at,text:`<b style="font-weight:500">${esc(nm(s.by))}</b> reported ${ST[s.status].label.toLowerCase()}${s.note?' · “'+esc(s.note)+'”':''}`})),...(r.hist||[]).map(h=>({at:h.at,text:`<b style="font-weight:500">${esc(nm(h.by))}</b> ${esc(h.text)}`}))].sort((a,b)=>b.at-a.at);
-  const others=PRODUCTS.filter(x=>x.active&&x.id!==r.pid&&(x.lineId===p.lineId||p.lineId==='staff'));
+  const others=PRODUCTS.filter(x=>usableP(x)&&x.id!==r.pid&&(x.lineId===p.lineId||p.lineId==='shared'));
   return `<div class="dhead"><div><div class="xs mut" style="margin-bottom:4px">${esc(p.edition)} · ${esc(storeName(r.store))}</div><h2 style="font-size:22px">${esc(pn(p))}</h2><div style="font-size:17px;margin-top:2px">${esc(p.flavor)}</div><div class="mut sm" style="margin-top:2px">${esc(pmeta(p))} · ${esc(p.family)}</div>
   <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">${pill(r.status)}<span class="tag">${STATE[r.state]}</span>${r.prev?'<span class="tag">Reported again within 30 days</span>':''}</div></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
   <div class="dbody">${r.qty?`<div class="sect"><h3>ON HAND</h3><div style="font-size:22px;font-weight:600">${r.qty.units} vape${r.qty.units===1?'':'s'}</div><span class="sm mut">${r.qty.boxes} box${r.qty.boxes===1?'':'es'} of ${r.qty.pack}${r.qty.loose?' + '+r.qty.loose+' loose':''} · latest count</span></div>`:''}<div class="sect"><h3>${r.subs.length} REPORT${r.subs.length===1?'':'S'}</h3>${r.subs.some(s=>s.photo)?`<div class="thumbs">${r.subs.filter(s=>s.photo).map(s=>`<a class="thumb" href="/_blob/${esc(s.photo)}" target="_blank" rel="noopener"><img src="/_blob/${esc(s.photo)}" alt="Photo from ${esc(nm(s.by))}"></a>`).join('')}</div>`:''}
@@ -736,18 +763,27 @@ async function doExport(kind){
 }
 function catalogHTML(){
   const q=S.cq.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
-  const list=PRODUCTS.filter(p=>(p.active||p.lineId==='staff')&&(S.cline==='all'||p.lineId===S.cline)&&(S.cfam==='all'||p.family===S.cfam)&&words.every(w=>(p.brand+' '+p.line+' '+p.flavor+' '+p.strength+' '+p.edition).toLowerCase().includes(w)));
-  const live=liveIn(myStores()),openOf=id=>live.filter(r=>r.pid===id);
-  const rv=PRODUCTS.filter(p=>p.review&&p.active);
-  const groups=[...LINES.map(l=>({id:l.id,title:l.brand+' '+l.line,sub:l.puffs+(l.aka?' · '+l.aka:'')})),{id:'staff',title:'Added by staff',sub:'Scanned in or typed by your team'}];
-  return phead('Catalog',`${PRODUCTS.filter(p=>p.active).length} products. Every flavor and nicotine strength is its own item, so the AI never mixes them up.`,`<button class="btn" data-act="addprod">${ic('plus')}Add product</button>`)+
-  (rv.length?`<div class="card cardpad" style="margin-bottom:16px"><h3 style="font-size:16px">Waiting for approval</h3><div class="list" style="margin-top:6px">${rv.map(p=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="xs mut">${esc(pmeta(p))} · ${esc(nm(p.addedBy))} via ${esc(p.via||'')}</span></span><span style="display:flex;gap:6px"><button class="btn" style="min-height:34px" data-approve="${esc(p.docId)}">Approve</button><button class="btn2" style="min-height:34px" data-reject="${esc(p.docId)}">Reject</button></span></div>`).join('')}</div></div>`:'')+
+  const list=PRODUCTS.filter(p=>usableP(p)&&(S.cline==='all'||p.lineId===S.cline)&&(S.cfam==='all'||p.family===S.cfam)&&words.every(w=>(p.brand+' '+p.line+' '+p.flavor+' '+p.strength+' '+p.edition).toLowerCase().includes(w)));
+  const live=liveIn(myStores()),openOf=id=>live.filter(r=>r.pid===id),inc=incoming(),canMgr=role()!=='employee';
+  const groups=[...LINES.map(l=>({id:l.id,title:l.brand+' '+l.line,sub:l.puffs+(l.aka?' · '+l.aka:'')})),{id:'shared',title:'Community catalog',sub:'New products added by shops on the platform'}];
+  const sub=p=>p.lineId!=='shared'?`${esc(p.strength==='0%'?'Zero nicotine':p.strength)}${p.icy?' · icy':''}`:`${esc(pn(p))} · ${esc(p.strength)}${p.verified?' · confirmed by '+p.shops+' shop'+(p.shops===1?'':'s'):' · added by your shop'}`;
+  return phead('Catalog',`${PRODUCTS.filter(usableP).length} products. Every flavor and nicotine strength is its own item, so the AI never mixes them up.`,`<button class="btn" data-act="addprod">${ic('plus')}Add product</button>`)+
+  (inc.length?`<div class="card cardpad" style="margin-bottom:16px"><h3 style="font-size:16px">New from other shops</h3><p class="sm mut" style="margin:4px 0 8px">Another shop scanned these in. If you carry one, confirm it and it goes live for every shop.</p><div class="list">${inc.map(p=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="xs mut">${esc(pmeta(p))} · added ${esc(when(p.createdAt).toLowerCase())}</span></span>${canMgr?`<button class="btn2" style="min-height:34px" data-confirm="${esc(p.docId)}">We carry this</button>`:''}</div>`).join('')}</div></div>`:'')+
   `<div class="toolbar"><input class="in" id="cq" value="${esc(S.cq)}" placeholder="Search flavors" aria-label="Search catalog">
   <select class="sel" id="cline" aria-label="Product line" style="width:auto"><option value="all">All lines</option>${groups.map(g=>`<option value="${g.id}" ${S.cline===g.id?'selected':''}>${esc(g.title)}</option>`).join('')}</select>
   <select class="sel" id="cfam" aria-label="Flavor family" style="width:auto"><option value="all">All flavor families</option>${FAMILIES.map(f=>`<option ${S.cfam===f?'selected':''}>${f}</option>`).join('')}</select></div>
   ${groups.map(g=>{const items=list.filter(p=>p.lineId===g.id);if(!items.length)return '';const eds=[...new Set(items.map(p=>p.edition))];
    return `<div class="card" style="overflow:hidden;margin-bottom:16px"><div class="cardpad" style="padding-bottom:6px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="font-size:17px">${esc(g.title)}</h3><span class="xs mut">${esc(g.sub)} · ${items.length} item${items.length===1?'':'s'}</span></div>
-   ${eds.map(ed=>`<div class="grp">${esc(ed)}</div>${items.filter(p=>p.edition===ed).map(p=>{const o=openOf(p.id),worst=o.reduce((w,r)=>!w||ST[r.status].rank>ST[w].rank?r.status:w,null);return `<div class="tr c-cols" style="${p.active?'':'opacity:.5'}"><span><span style="display:block;font-weight:500">${esc(p.flavor)}${p.review?' <span class="tag">New</span>':''}</span><span class="sm mut">${esc(p.strength==='0%'?'Zero nicotine':p.strength)}${p.icy?' · icy':''}</span></span><span class="x mut">${esc(p.family)}</span><span class="x"></span><span class="x"></span><span>${worst?pill(worst):'<span class="xs mut3">—</span>'}</span></div>`;}).join('')}`).join('')}</div>`;}).join('')||'<div class="empty">No products match.</div>'}`;
+   ${eds.map(ed=>`<div class="grp">${esc(ed)}</div>${items.filter(p=>p.edition===ed).map(p=>{const o=openOf(p.id),worst=o.reduce((w,r)=>!w||ST[r.status].rank>ST[w].rank?r.status:w,null);return `<div class="tr c-cols"><span><span style="display:block;font-weight:500">${esc(p.flavor)}${p.lineId==='shared'&&!p.verified?' <span class="tag">New</span>':''}</span><span class="sm mut">${sub(p)}${p.lineId==='shared'&&!p.verified&&p.mine&&canMgr?` · <button class="lnk sm danger" data-unconfirm="${esc(p.docId)}">Remove</button>`:''}</span></span><span class="x mut">${esc(p.family)}</span><span class="x"></span><span class="x"></span><span>${worst?pill(worst):'<span class="xs mut3">—</span>'}</span></div>`;}).join('')}`).join('')}</div>`;}).join('')||'<div class="empty">No products match.</div>'}`;
+}
+function platformHTML(){
+  const sh=PRODUCTS.filter(p=>p.lineId==='shared'),pend=sh.filter(p=>p.active&&!p.verified).sort((a,b)=>b.createdAt-a.createdAt),ver=sh.filter(p=>p.active&&p.verified).sort((a,b)=>b.createdAt-a.createdAt);
+  const bn=id=>(D.allBiz[id]||{}).name||'A shop';
+  return phead('Platform','Every shop on the app and the community catalog they build together. Only you see this.')+
+  `<div class="stats"><div><span class="sm mut">Shops</span><b>${Object.keys(D.allBiz).length}</b></div><div><span class="sm mut">Community products</span><b>${pend.length+ver.length}</b></div><div><span class="sm mut">Verified</span><b>${ver.length}</b></div><div><span class="sm mut">Waiting</span><b>${pend.length}</b></div></div>
+  <div class="grid2"><div class="card cardpad"><h3 style="font-size:16px">Waiting on a second shop</h3><div class="list" style="margin-top:6px">${pend.map(p=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="xs mut">${esc(p.strength)} · added by ${esc(bn(p.addedBiz))} · ${esc(when(p.createdAt).toLowerCase())}</span></span><span style="display:flex;gap:6px"><button class="btn" style="min-height:34px" data-padmin="approved|${esc(p.docId)}">Approve</button><button class="btn2" style="min-height:34px" data-padmin="rejected|${esc(p.docId)}">Reject</button></span></div>`).join('')||'<div class="li mut">Nothing waiting.</div>'}</div></div>
+  <div class="card cardpad"><h3 style="font-size:16px">Verified</h3><div class="list" style="margin-top:6px">${ver.slice(0,30).map(p=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="xs mut">${p.status==='approved'?'approved by you':p.shops+' shops'} · added by ${esc(bn(p.addedBiz))}</span></span><button class="lnk xs danger" data-padmin="rejected|${esc(p.docId)}">Remove</button></div>`).join('')||'<div class="li mut">None yet.</div>'}</div></div></div>
+  <div class="sect2" style="margin-top:20px"><h3>SHOPS</h3><div class="card" style="overflow:hidden">${Object.entries(D.allBiz).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0)).map(([id,b])=>`<div class="tr" style="grid-template-columns:minmax(0,1fr) auto"><span><b style="font-weight:500">${esc(b.name||'Unnamed shop')}</b><span class="xs mut" style="display:block">${(b.stores||[]).length} store${(b.stores||[]).length===1?'':'s'}${id===BIZ?' · yours':''}</span></span><span class="xs mut">${b.createdAt?esc(new Date(b.createdAt).toLocaleDateString()):''}</span></div>`).join('')}</div></div>`;
 }
 function addProductDrawer(){
   return `<div class="dhead"><div><h2 style="font-size:22px">Add product</h2><p class="mut sm" style="margin:4px 0 0">Scan the package and let the AI fill this in, or type it.</p></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
@@ -788,11 +824,11 @@ function settingsHTML(){
   const corr=ai.filter(x=>x.ai.outcome==='corrected'&&x.ai.suggested).slice(0,5);
   return phead('Settings','Your business, stores and how the AI is doing.')+
   `<div class="sect2"><h3>BUSINESS</h3><div class="card"><div class="setrow"><label class="fld" style="flex:1 1 260px;color:var(--ink);font-size:14px;font-weight:500">Business name<input class="in" id="set-name" value="${esc(D.config.name)}" maxlength="60"></label><button class="btn2" data-act="savesettings">Save</button></div>
-  <div class="setrow"><span><b style="font-weight:500">Catalog</b><span class="sm mut" style="display:block">RAZ LTX 25K, FEEN 50K, Beri Crush 50K · ${CAT.length} built-in items</span></span><span class="tag">${PRODUCTS.length-CAT.length} added by staff</span></div></div></div>
+  <div class="setrow"><span><b style="font-weight:500">Catalog</b><span class="sm mut" style="display:block">RAZ LTX 25K, FEEN 50K, Beri Crush 50K · ${CAT.length} built-in items</span></span><span class="tag">${PRODUCTS.filter(p=>p.lineId==='shared'&&usableP(p)).length} community items</span></div></div></div>
   <div class="sect2"><h3>STORES</h3><div class="card" style="overflow:hidden"><div class="tr s-cols th"><span>Store</span><span>Manager</span><span class="x">Staff</span><span class="x">Open</span><span class="x">Out</span></div>
   ${stores().map(st=>{const Rx=liveIn([st.id]),inS=([id,m])=>m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(st.id));const mg=Object.entries(D.members).filter(x=>x[1].role==='manager'&&inS(x)).map(([id])=>nm(id));return `<div class="tr s-cols"><span><input class="in" style="min-height:34px;font-weight:500" data-rename="${esc(st.id)}" value="${esc(st.name)}" aria-label="Store name"></span><span class="sm ${mg.length?'':'mut'}">${esc(mg.join(', ')||'No manager yet')}</span><span class="x">${Object.entries(D.members).filter(x=>x[1].role==='employee'&&inS(x)).length}</span><span class="x">${Rx.length}</span><span class="x" style="color:var(--store)">${Rx.filter(r=>r.status==='store').length}</span></div>`;}).join('')}</div>
   <div style="display:flex;gap:8px;max-width:440px;margin-top:10px"><input class="in" id="newstore" value="${esc(S.newStore)}" placeholder="New store name" aria-label="New store name" maxlength="40"><button class="btn2" data-act="addstore">Add store</button></div></div>
-  <div class="sect2"><h3>BOX SIZES</h3><div class="card">${LINES.map(l=>`<div class="setrow"><span><b style="font-weight:500">${esc(l.brand+' '+l.line)}</b><span class="sm mut" style="display:block">Vapes per box</span></span><input class="in" type="number" min="1" max="100" inputmode="numeric" style="width:90px;text-align:center" data-pack="${l.id}" value="${packOf({lineId:l.id})}" aria-label="Vapes per box for ${esc(l.brand+' '+l.line)}"></div>`).join('')}</div><p class="xs mut">Used to turn box counts into vapes on hand. Products added by staff default to 5.</p></div>
+  <div class="sect2"><h3>BOX SIZES</h3><div class="card">${LINES.map(l=>`<div class="setrow"><span><b style="font-weight:500">${esc(l.brand+' '+l.line)}</b><span class="sm mut" style="display:block">Vapes per box</span></span><input class="in" type="number" min="1" max="100" inputmode="numeric" style="width:90px;text-align:center" data-pack="${l.id}" value="${packOf({lineId:l.id})}" aria-label="Vapes per box for ${esc(l.brand+' '+l.line)}"></div>`).join('')}</div><p class="xs mut">Used to turn box counts into vapes on hand. Community products default to 5.</p></div>
   <div class="sect2"><h3>AI ACCURACY</h3>${n?`<div class="stats"><div><span class="sm mut">AI scans</span><b>${n}</b></div><div><span class="sm mut">First guess right</span><b>${pc('top1')}%</b></div><div><span class="sm mut">Picked from suggestions</span><b>${pc('topk')}%</b></div><div><span class="sm mut">Corrected</span><b>${pc('corrected')}%</b></div></div>
   ${corr.length?`<div class="card cardpad"><h3 style="font-size:15px">Recent corrections</h3><div class="list" style="margin-top:6px">${corr.map(x=>`<div class="li"><span class="sm"><span class="mut">AI said</span> ${esc(P(x.ai.suggested).flavor)} <span class="mut">→</span> <b style="font-weight:500">${esc(P(x.pid).flavor)}</b><span class="xs mut" style="display:block">${esc(pn(P(x.pid)))} · ${esc(nm(x.by))} · ${when(x.at)}</span></span></div>`).join('')}</div></div>`:''}`:`<div class="card cardpad"><p class="mut" style="margin:0">No AI scans yet. Accuracy shows up here once people scan products.</p></div>`}
   <p class="xs mut">Each scan runs on the signed-in person's own Claude account. ${sample&&AI_IMG?'':'Photo AI is not available in this view.'}</p></div>`;
@@ -823,17 +859,18 @@ document.addEventListener('click',async e=>{
   if(a==='setup'){const name=S.setupName.trim(),list=S.setupStores.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);
     if(!name||!list.length){S.setupErr=!name?'Enter your business name.':'Add at least one store.';return render();}
     S.busy=true;render();
-    try{await W(()=>db.doc('biz/config').set({name:name.slice(0,60),stores:list.map((n,i)=>({id:'s'+(i+1)+'-'+Date.now().toString(36),name:n.slice(0,40)})),packs:{raz25:5,feen50:5,beri50:5},createdAt:now(),owner:ME}));addLog('set up the business',null);S.tab='team';}catch(err){fail(err);}
+    try{const B='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await W(()=>db.doc('biz/'+B).set({name:name.slice(0,60),stores:list.map((n,i)=>({id:'s'+(i+1)+'-'+Date.now().toString(36),name:n.slice(0,40)})),packs:{raz25:5,feen50:5,beri50:5},createdAt:now(),owner:ME}));addLog('set up the business',null,B);await W(()=>db.doc('people/'+ME).set({biz:B,joinedAt:now()}));S.tab='team';S.mode='';S.viewAs='owner';lsSet('viewAs','owner');}catch(err){fail(err);}
     S.busy=false;return render();}
   if(a==='join'){const code=S.joinCode.toUpperCase().replace(/[^A-Z0-9]/g,'');
-    if(OWNER){S.joinErr="You're the owner, so you don't need a code. Share the code with the person you're adding.";return render();}
     if(code.length!==8){S.joinErr='Codes are 8 characters, like ABCD-2345.';return render();}
     S.joinBusy=true;S.joinErr='';render();
-    try{const snap=await db.doc('codes/'+code).get();const v=snap.exists?snap.data():null;
+    try{const snap=await db.doc('joincodes/'+code).get();const v=snap.exists?snap.data():null;
       if(!v||v.revoked||v.usedBy||v.expiresAt<now()){S.joinErr=!v?"That code isn't valid. Check it and try again.":'That code has already been used, revoked or expired. Ask for a new one.';}
-      else{await W(()=>db.doc('members/'+ME).set({role:v.role,stores:v.stores,joinedAt:now(),code,active:true}));await W(()=>db.doc('codes/'+code).update({usedBy:ME,usedAt:now()}));addLog(`joined as ${v.role} with code ${fmtCode(code)}`,(v.stores||[])[0]&&v.stores[0]!=='*'?v.stores[0]:null);S.joinCode='';}
+      else{const B=v.biz;await W(()=>db.doc('biz/'+B+'/members/'+ME).set({role:v.role,stores:v.stores,joinedAt:now(),code,active:true}));await W(()=>db.doc('joincodes/'+code).update({usedBy:ME,usedAt:now()}));addLog(`joined as ${v.role} with code ${fmtCode(code)}`,(v.stores||[])[0]&&v.stores[0]!=='*'?v.stores[0]:null,B);if(!D.person||D.person.biz!==B)await W(()=>db.doc('people/'+ME).set({biz:B,joinedAt:now()}));S.joinCode='';}
     }catch(err){fail(err);}
     S.joinBusy=false;return render();}
+  if(a==='gosetup'){S.mode='setup';return render();}
+  if(a==='gostart'){S.mode='';return render();}
   /* account + scan */
   if(a==='signout'){S.picker=true;S.scan=false;S.drawer=null;S.modal=null;S.pop=false;resetE();window.scrollTo(0,0);return render();}
   if(d.as)return setView('owner','','');
@@ -860,7 +897,7 @@ document.addEventListener('click',async e=>{
     if(d.status){E.status=d.status;E.autoSt=false;return render();}
     if(a==='submit')return submitReport();
     if(d.hist){E.sel=d.hist;return render();}
-    if(d.fix){const s=D.subs.find(x=>x.id===E.sel);if(!s)return;const old=s.status;E.sel=null;try{await W(()=>db.doc('subs/'+s.id).update({status:d.fix,editedAt:now()}));addLog(`changed a report on ${pn(P(s.pid))} ${P(s.pid).flavor} from ${ST[old].label.toLowerCase()} to ${ST[d.fix].label.toLowerCase()}`,s.store);toast('Changed to '+ST[d.fix].label);}catch(err){fail(err);}return render();}
+    if(d.fix){const s=D.subs.find(x=>x.id===E.sel);if(!s)return;const old=s.status;E.sel=null;try{await W(()=>db.doc(bp('subs/')+s.id).update({status:d.fix,editedAt:now()}));addLog(`changed a report on ${pn(P(s.pid))} ${P(s.pid).flavor} from ${ST[old].label.toLowerCase()} to ${ST[d.fix].label.toLowerCase()}`,s.store);toast('Changed to '+ST[d.fix].label);}catch(err){fail(err);}return render();}
     if(d.again){E.sel=null;E.ai=null;if(E.url){URL.revokeObjectURL(E.url);E.url=null;}E.blob=null;E.note='';startQty(d.again);return render();}
     if(d.qstep){const[k,dv]=d.qstep.split('|');E.qty[k]=Math.max(0,Math.min(999,(E.qty[k]||0)+Number(dv)));return render();}
     if(a==='qty'){E.screen='qty';return render();}
@@ -889,21 +926,22 @@ document.addEventListener('click',async e=>{
   if(a==='addprod'){S.drawer='addprod';S.np_err='';return renderLayer();}
   if(a==='npphoto')return pickFile(false,'np');
   if(a==='saveprod')return saveNewProduct(false);
-  if(d.approve){try{await W(()=>db.doc('products/'+d.approve).update({review:false,approvedBy:ME}));const p=P('x-'+d.approve);addLog(`approved ${pn(p)} ${p.flavor}`,null);toast('Approved.');}catch(err){fail(err);}return;}
-  if(d.reject){try{await W(()=>db.doc('products/'+d.reject).update({review:false,active:false}));const p=P('x-'+d.reject);addLog(`rejected ${pn(p)} ${p.flavor}`,null);toast('Removed from the catalog.');}catch(err){fail(err);}return;}
+  if(d.confirm){try{await confirmShared(d.confirm);toast('Confirmed. It\'s live for every shop now.');}catch(err){fail(err);}return render();}
+  if(d.unconfirm){try{await unconfirmShared(d.unconfirm);toast('Removed.');}catch(err){fail(err);}return render();}
+  if(d.padmin){const[stt,id]=d.padmin.split('|');try{await W(()=>db.doc('catalog/'+id).update({status:stt,reviewedBy:ME,reviewedAt:now()}));toast(stt==='approved'?'Approved for every shop.':'Removed from the community catalog.');}catch(err){fail(err);}return render();}
   if(a==='addperson'){S.drawer='addperson';S.lastCode=null;return renderLayer();}
   if(a==='makecode'){const own=isOwnerView(),role_=own?S.inv.role:'employee',st=S.inv.store;if(!st)return;S.busy=true;renderLayer();
-    try{let code=genCode();for(let i=0;i<3;i++){const ex=await db.doc('codes/'+code).get();if(!ex.exists)break;code=genCode();}
-      await W(()=>db.doc('codes/'+code).set({role:role_,stores:[st],label:S.inv.label.trim().slice(0,40),createdBy:ME,createdAt:now(),expiresAt:now()+7*DAY,usedBy:null,revoked:false}));
+    try{let code=genCode();for(let i=0;i<3;i++){const ex=await db.doc('joincodes/'+code).get();if(!ex.exists)break;code=genCode();}
+      await W(()=>db.doc('joincodes/'+code).set({biz:BIZ,role:role_,stores:[st],label:S.inv.label.trim().slice(0,40),createdBy:ME,createdAt:now(),expiresAt:now()+7*DAY,usedBy:null,revoked:false}));
       D.codes[code]={role:role_,stores:[st],label:S.inv.label.trim(),createdBy:ME,createdAt:now(),expiresAt:now()+7*DAY};S.lastCode=code;S.inv.label='';
       addLog(`created a join code (${role_}, ${st==='*'?'all stores':storeName(st)})`,st==='*'?null:st);}catch(err){fail(err);}
     S.busy=false;return renderLayer();}
   if(a==='copycode'){try{await navigator.clipboard.writeText(fmtCode(S.lastCode));$('ccmsg').textContent='Copied';}catch(err){$('ccmsg').textContent='Copying is blocked here. Write the code down.';}return;}
-  if(d.revoke){try{await W(()=>db.doc('codes/'+d.revoke).update({revoked:true}));addLog(`revoked join code ${fmtCode(d.revoke)}`,null);}catch(err){fail(err);}return;}
-  if(d.mactive){const m=D.members[d.mactive];try{await W(()=>db.doc('members/'+d.mactive).update({active:m.active===false}));addLog(`${m.active===false?'reactivated':'deactivated'} ${nm(d.mactive)}`,null);}catch(err){fail(err);}return;}
+  if(d.revoke){try{await W(()=>db.doc('joincodes/'+d.revoke).update({revoked:true}));addLog(`revoked join code ${fmtCode(d.revoke)}`,null);}catch(err){fail(err);}return;}
+  if(d.mactive){const m=D.members[d.mactive];try{await W(()=>db.doc(bp('members/')+d.mactive).update({active:m.active===false}));addLog(`${m.active===false?'reactivated':'deactivated'} ${nm(d.mactive)}`,null);}catch(err){fail(err);}return;}
   if(a==='addstore'){const n=S.newStore.trim();if(!n)return toast('Enter a store name.');if(stores().some(s=>s.name.toLowerCase()===n.toLowerCase()))return toast('That store already exists.');
-    try{await W(()=>db.doc('biz/config').update({stores:stores().concat([{id:'s'+(stores().length+1)+'-'+Date.now().toString(36),name:n.slice(0,40)}])}));S.newStore='';addLog('added store '+n,null);toast(n+' added.');}catch(err){fail(err);}return;}
-  if(a==='savesettings'){const n=($('set-name')||{}).value.trim();if(!n)return toast('Enter a business name.');try{await W(()=>db.doc('biz/config').update({name:n.slice(0,60)}));addLog('renamed the business',null);toast('Saved.');}catch(err){fail(err);}return;}
+    try{await W(()=>db.doc('biz/'+BIZ).update({stores:stores().concat([{id:'s'+(stores().length+1)+'-'+Date.now().toString(36),name:n.slice(0,40)}])}));S.newStore='';addLog('added store '+n,null);toast(n+' added.');}catch(err){fail(err);}return;}
+  if(a==='savesettings'){const n=($('set-name')||{}).value.trim();if(!n)return toast('Enter a business name.');try{await W(()=>db.doc('biz/'+BIZ).update({name:n.slice(0,60)}));addLog('renamed the business',null);toast('Saved.');}catch(err){fail(err);}return;}
 });
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='su-name')S.setupName=t.value;else if(t.id==='su-stores')S.setupStores=t.value;else if(t.id==='jc')S.joinCode=t.value;
@@ -918,10 +956,10 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='fline'){S.fline=t.value;return render();}if(t.id==='frange'){S.frange=t.value;return render();}if(t.id==='fgroup'){S.fgroup=t.value;return render();}
   if(t.id==='cline'){S.cline=t.value;return render();}if(t.id==='cfam'){S.cfam=t.value;return render();}
   if(t.id==='inv-role'){S.inv.role=t.value;return;}if(t.id==='inv-store'){S.inv.store=t.value;return;}
-  if(t.dataset.mrole){try{await W(()=>db.doc('members/'+t.dataset.mrole).update({role:t.value}));addLog(`made ${nm(t.dataset.mrole)} ${t.value==='manager'?'a manager':'an employee'}`,null);}catch(err){fail(err);}return;}
-  if(t.dataset.mstore){try{await W(()=>db.doc('members/'+t.dataset.mstore).update({stores:[t.value]}));addLog(`moved ${nm(t.dataset.mstore)} to ${t.value==='*'?'all stores':storeName(t.value)}`,null);}catch(err){fail(err);}return;}
-  if(t.dataset.pack){const v=Math.max(1,Math.min(100,parseInt(t.value,10)||5));const packs=Object.assign({},D.config.packs||{});packs[t.dataset.pack]=v;try{await W(()=>db.doc('biz/config').update({packs}));toast('Box size saved.');}catch(err){fail(err);}return;}
-  if(t.dataset.rename){const n=t.value.trim();if(!n)return render();try{await W(()=>db.doc('biz/config').update({stores:stores().map(s=>s.id===t.dataset.rename?{id:s.id,name:n.slice(0,40)}:s)}));}catch(err){fail(err);}return;}
+  if(t.dataset.mrole){try{await W(()=>db.doc(bp('members/')+t.dataset.mrole).update({role:t.value}));addLog(`made ${nm(t.dataset.mrole)} ${t.value==='manager'?'a manager':'an employee'}`,null);}catch(err){fail(err);}return;}
+  if(t.dataset.mstore){try{await W(()=>db.doc(bp('members/')+t.dataset.mstore).update({stores:[t.value]}));addLog(`moved ${nm(t.dataset.mstore)} to ${t.value==='*'?'all stores':storeName(t.value)}`,null);}catch(err){fail(err);}return;}
+  if(t.dataset.pack){const v=Math.max(1,Math.min(100,parseInt(t.value,10)||5));const packs=Object.assign({},D.config.packs||{});packs[t.dataset.pack]=v;try{await W(()=>db.doc('biz/'+BIZ).update({packs}));toast('Box size saved.');}catch(err){fail(err);}return;}
+  if(t.dataset.rename){const n=t.value.trim();if(!n)return render();try{await W(()=>db.doc('biz/'+BIZ).update({stores:stores().map(s=>s.id===t.dataset.rename?{id:s.id,name:n.slice(0,40)}:s)}));}catch(err){fail(err);}return;}
 });
 document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-row]')){e.preventDefault();e.target.click();}
@@ -930,23 +968,35 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- Boot ---------- */
+let ERR=e=>console.error(e),UNSUB=[];
+function openBiz(b){
+  UNSUB.forEach(f=>{try{f();}catch(e){}});UNSUB=[];BIZ=b;OWNER=false;
+  Object.assign(D,{config:b?undefined:null,members:{},codes:{},reports:{},subs:[],log:[]});rebuildProducts();
+  if(!b)return;
+  const map=(path,key,q)=>UNSUB.push((q||db.collection(path)).onSnapshot(x=>{const o={};x.docs.forEach(d=>o[d.id]=d.data());D[key]=o;render();},ERR));
+  UNSUB.push(db.doc('biz/'+b).onSnapshot(x=>{D.config=x.exists?x.data():null;OWNER=!!(D.config&&D.config.owner===ME);if(!x.metadata.fromCache&&window.__bizDone)window.__bizDone();render();},ERR));
+  map(null,'members',db.collection('biz/'+b+'/members'));map(null,'reports',db.collection('biz/'+b+'/reports'));
+  map(null,'codes',db.collection('joincodes').where('biz','==',b));
+  UNSUB.push(db.collection('biz/'+b+'/subs').orderBy('at','desc').limit(1000).onSnapshot(x=>{D.subs=x.docs.map(d=>Object.assign({id:d.id},d.data()));render();},ERR));
+  UNSUB.push(db.collection('biz/'+b+'/log').orderBy('at','desc').limit(300).onSnapshot(x=>{D.log=x.docs.map(d=>Object.assign({id:d.id},d.data()));render();},ERR));
+}
 (async()=>{
   draw();
   if(!window.claude||typeof window.claude.use!=='function'){BOOT='noclaude';return draw();}
   const [d0,u0,s0,a0,dl0]=await Promise.all(['db','user','sample','assets','downloads'].map(n=>window.claude.use(n).catch(()=>null)));
   db=d0;user=u0;sample=s0;assets=a0;downloads=dl0;
   if(!db){BOOT='nodb';return draw();}
-  try{ME=user?await user.id():null;OWNER=user?await user.isOwner():false;CANW=user?await user.can('data.write'):null;}catch(e){}
+  try{ME=user?await user.id():null;ADMIN=user?await user.isOwner():false;CANW=user?await user.can('data.write'):null;}catch(e){}
   if(!ME){BOOT='nodb';return draw();}
   if(sample){try{const lim=await sample.limits();AI_IMG=!!(lim&&lim.images);}catch(e){AI_IMG=false;}}
   BOOT='ready';
-  const slow=setTimeout(()=>{if(D.config===undefined){BOOT='slow';draw();}},10000);
-  const err=e=>{console.error(e);if(e&&e.code==='revoked'){BOOT='nodb';draw();}};
-  db.doc('biz/config').onSnapshot(s=>{D.config=s.exists?s.data():null;if(!s.metadata.fromCache){clearTimeout(slow);if(BOOT==='slow')BOOT='ready';}render();},err);
-  const col=(path,key,map)=>db.collection(path).onSnapshot(s=>{if(map){D[key]={};s.docs.forEach(x=>D[key][x.id]=x.data());}else D[key]=s.docs.map(x=>Object.assign({id:x.id},x.data()));if(key==='products')rebuildProducts();render();},err);
-  col('members','members',true);col('codes','codes',true);col('products','products',true);col('reports','reports',true);
-  db.collection('subs').orderBy('at','desc').limit(1000).onSnapshot(s=>{D.subs=s.docs.map(x=>Object.assign({id:x.id},x.data()));render();},err);
-  db.collection('log').orderBy('at','desc').limit(300).onSnapshot(s=>{D.log=s.docs.map(x=>Object.assign({id:x.id},x.data()));render();},err);
+  const slow=setTimeout(()=>{if(D.person===undefined||(BIZ&&D.config===undefined)){BOOT='slow';draw();}},10000);
+  const done=()=>{clearTimeout(slow);if(BOOT==='slow')BOOT='ready';};
+  ERR=e=>{console.error(e);if(e&&e.code==='revoked'){BOOT='nodb';draw();}};
+  db.doc('people/'+ME).onSnapshot(x=>{D.person=x.exists?x.data():null;const b=D.person&&D.person.biz||null;if(b!==BIZ)openBiz(b);if(!x.metadata.fromCache&&!b)done();render();},ERR);
+  db.collection('catalog').onSnapshot(x=>{const o={};x.docs.forEach(d=>o[d.id]=d.data());D.shared=o;rebuildProducts();render();},ERR);
+  if(ADMIN)db.collection('biz').onSnapshot(x=>{const o={};x.docs.forEach(d=>o[d.id]=d.data());D.allBiz=o;render();},ERR);
+  window.__bizDone=done;
   render();
 })();
 
