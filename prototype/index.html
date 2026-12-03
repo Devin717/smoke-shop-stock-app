@@ -222,6 +222,15 @@ button.tag:hover{border-color:var(--ink3)}
 .plabel2{font-size:11px;color:var(--ink3);margin:6px 0 -6px;letter-spacing:.06em;font-weight:500}
 .notice{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:16px;cursor:pointer;font:inherit;color:var(--ink)}
 .sect2{margin-bottom:28px}
+.qrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
+.stepper{display:flex;align-items:center;gap:6px;flex:none}
+.stepper button{width:48px;height:48px;border-radius:14px;border:1px solid #33333A;background:#1C1C1F;color:#F4F4F5;font:inherit;font-size:24px;line-height:1;cursor:pointer}
+.stepper button:disabled{opacity:.35;cursor:default}
+.qin{width:64px;height:48px;border-radius:12px;border:1px solid #33333A;background:#0B0B0D;color:#F4F4F5;font:inherit;font-size:22px;font-weight:600;text-align:center;-moz-appearance:textfield}
+.qin::-webkit-outer-spin-button,.qin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.qtotal{display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 0;color:var(--pm);font-size:14px}.qtotal b{color:#F4F4F5;font-size:22px;font-weight:600}
+.qsum{display:flex;align-items:baseline;gap:10px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid #26262A;background:#131316;color:#F4F4F5;font:inherit;text-align:left;cursor:pointer}
+.qsum>span:first-child{color:var(--pm);font-size:13px}.qsum b{flex:1;font-weight:500}
 @media(max-width:900px){.hscan{display:none}}.sect2>h3{font-size:11px;letter-spacing:.06em;color:var(--ink3);font-weight:500;margin:0 0 10px}
 @media(max-width:600px){.pvbar{font-size:12px;padding:8px 12px}.scanbar{padding:10px 12px}.ribbon .who{gap:8px}}
 </style>
@@ -303,12 +312,14 @@ const D={config:undefined,members:{},codes:{},products:{},reports:{},subs:[],log
 const NAMES={};
 let PMAP={},PRODUCTS=[];
 function rebuildProducts(){
-  const extra=Object.entries(D.products).map(([id,p])=>({id:'x-'+id,docId:id,lineId:'staff',brand:p.brand||'',line:p.line||'',flavor:p.flavor||'',puffs:p.puffs||'',strength:p.strength||'',edition:'Added by staff',family:p.family||fam(p.flavor||''),icy:icy(p.flavor||''),active:p.active!==false,review:!!p.review,addedBy:p.addedBy,via:p.via,createdAt:p.createdAt}));
+  const extra=Object.entries(D.products).map(([id,p])=>({id:'x-'+id,docId:id,lineId:'staff',brand:p.brand||'',line:p.line||'',flavor:p.flavor||'',puffs:p.puffs||'',strength:p.strength||'',edition:'Added by staff',pack:p.pack||5,family:p.family||fam(p.flavor||''),icy:icy(p.flavor||''),active:p.active!==false,review:!!p.review,addedBy:p.addedBy,via:p.via,createdAt:p.createdAt}));
   PRODUCTS=CAT.concat(extra);PMAP={};PRODUCTS.forEach(p=>PMAP[p.id]=p);
 }
 rebuildProducts();
 const P=id=>PMAP[id]||{id,brand:'Unknown',line:'product',flavor:'(removed)',puffs:'',strength:'',edition:'',family:'',active:false};
 const pn=p=>(p.brand+' '+p.line).trim();
+const packOf=p=>{const v=p&&p.lineId==='staff'?p.pack:((D.config&&D.config.packs)||{})[p&&p.lineId];return Math.max(1,Math.min(100,Number(v)||5));};
+const qtyTxt=q=>q?`${q.boxes} box${q.boxes===1?'':'es'}${q.loose?' + '+q.loose+' loose':''} · ${q.units} vape${q.units===1?'':'s'}`:'';
 const pmeta=p=>[p.puffs,p.strength==='0%'?'Zero nicotine':p.strength].filter(Boolean).join(' · ');
 const stores=()=>(D.config&&D.config.stores)||[];
 const storeName=id=>(stores().find(s=>s.id===id)||{}).name||'Store';
@@ -340,7 +351,8 @@ function derive(){
   REPS=Object.entries(D.reports).map(([rid,r])=>{
     const subs=(byR[rid]||[]).filter(s=>s.cycle===r.cycle).sort((a,b)=>b.at-a.at);
     const status=subs.reduce((w,s)=>ST[s.status]&&(!w||ST[s.status].rank>ST[w].rank)?s.status:w,null);
-    return Object.assign({rid,subs,status,people:[...new Set(subs.map(s=>s.by))],last:subs[0]?subs[0].at:r.updatedAt,first:subs.length?subs[subs.length-1].at:r.openedAt,live:r.state==='open'||r.state==='ordered',prev:!!(r.prevClosedAt&&r.openedAt-r.prevClosedAt<30*DAY)},r);
+    const qs=subs.find(x=>x.qty);
+    return Object.assign({rid,subs,status,qty:qs?qs.qty:null,people:[...new Set(subs.map(s=>s.by))],last:subs[0]?subs[0].at:r.updatedAt,first:subs.length?subs[subs.length-1].at:r.openedAt,live:r.state==='open'||r.state==='ordered',prev:!!(r.prevClosedAt&&r.openedAt-r.prevClosedAt<30*DAY)},r);
   }).filter(r=>!r.live||r.subs.length);
 }
 const liveIn=ids=>REPS.filter(r=>r.live&&ids.includes(r.store));
@@ -418,7 +430,7 @@ function joinHTML(){
 }
 
 /* ---------- Employee phone ---------- */
-const E={screen:'home',tab:'home',blob:null,url:null,ai:null,aiErr:'',ctl:null,chosen:null,status:null,note:'',q:'',origin:null,last:null,sel:null,np:null,busy:false,stream:''};
+const E={qty:{boxes:0,loose:0},aiBoxes:null,screen:'home',tab:'home',blob:null,url:null,ai:null,aiErr:'',ctl:null,chosen:null,status:null,note:'',q:'',origin:null,last:null,sel:null,np:null,busy:false,stream:''};
 const shopStore=()=>{const ms=myStores();const s=lsGet('store:'+ME);return ms.includes(s)?s:ms[0];};
 function setStore(id){lsSet('store:'+ME,id);}
 const pback=(act,l)=>`<button class="pback" data-act="${act}">${ic('back')}${l||'Back'}</button>`;
@@ -454,7 +466,7 @@ function phoneHTML(){
     const seenTxt=[seen.brand,seen.model,seen.flavor,seen.puffs,seen.nicotine].filter(Boolean).join(' · ');
     const head=`${pback('home','Cancel')}<div style="display:flex;gap:12px;align-items:center">${E.url?`<img src="${E.url}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">`:''}<div><div class="pt" style="font-size:26px">${band==='high'?'Is this it?':'Which one is it?'}</div><div style="color:var(--pm);font-size:13px;margin-top:4px">${seenTxt?'AI read: '+esc(seenTxt):'AI couldn\'t read much text'}</div></div></div>${a.emptyDisplay?'<div class="pbanner">The AI sees an empty display, so Shelf empty will be pre-selected.</div>':''}${a.multipleProducts?'<div class="pbanner">The photo shows more than one product. Pick the one you mean.</div>':''}`;
     if(band==='high'){const t=P(ms[0].id);
-      h=`<div class="ps">${head}<div class="pcard"><div style="font-size:20px;font-weight:600">${esc(pn(t))}</div><div style="font-size:18px;margin:2px 0 14px">${esc(t.flavor)}</div><div class="spec">${[['Puffs',t.puffs],['Nicotine',t.strength],['Edition',t.edition],['Flavor family',t.family]].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div><div style="margin-top:14px;font-size:12px;color:var(--pm)">AI confidence ${Math.round(ms[0].confidence*100)}%</div></div><div style="flex:1"></div><button class="pbtn" data-pick="${esc(t.id)}">Yes, that's it</button><button class="pbtn2" data-act="find">Not right</button></div>`;
+      h=`<div class="ps">${head}<div class="pcard"><div style="font-size:20px;font-weight:600">${esc(pn(t))}</div><div style="font-size:18px;margin:2px 0 14px">${esc(t.flavor)}</div><div class="spec">${[['Puffs',t.puffs],['Nicotine',t.strength],['Edition',t.edition],['Flavor family',t.family]].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div><div style="margin-top:14px;font-size:12px;color:var(--pm)">AI confidence ${Math.round(ms[0].confidence*100)}%</div></div><div style="flex:1"></div><button class="pbtn" data-pick="${esc(t.id)}">Yes, that's it</button><button class="pbtn2" data-act="find">No, pick another</button></div>`;
     } else if(ms.length){
       h=`<div class="ps">${head}<div style="display:flex;flex-direction:column;gap:8px">${ms.map(m=>{const p=P(m.id);return `<button class="opt" data-pick="${esc(p.id)}"><span style="flex:1"><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span style="display:block;font-size:13px;color:var(--pm)">${esc(pmeta(p))}</span></span><span class="mono" style="font-size:13px;color:var(--pm)">${Math.round(m.confidence*100)}%</span></button>`;}).join('')}</div><div style="flex:1"></div><button class="pbtn2" data-act="find">None of these</button>${a.notInCatalog?'<button class="pbtn" data-act="newai">Add as a new product</button>':''}</div>`;
     } else {
@@ -469,9 +481,20 @@ function phoneHTML(){
     h=`<div class="ps">${pback(E.ai?'result':'find')}<div><div class="pt">${E.np.fromAI?'New product found':'New product'}</div><div style="color:var(--pm);font-size:14px;margin-top:8px">${E.np.fromAI?'Filled in by the AI from your photo. Check it, then add it. Your manager approves new products.':'Type what\'s on the package. Your manager approves new products.'}</div></div>
     ${F.map(f=>`<label class="pfld">${f[1]}<input class="pin" data-np="${f[0]}" value="${esc(np[f[0]]||'')}"></label>`).join('')}
     <div id="np-err" style="color:#FCA5A5;font-size:13px"></div><button class="pbtn" data-act="savenew" ${E.busy?'disabled':''}>${E.busy?'Saving…':'Add product'}</button></div>`;
+  } else if(E.screen==='qty'){
+    const pk=packOf(c),q=E.qty,u=q.boxes*pk+q.loose;
+    const step=(key,label,sub,val)=>`<div class="qrow"><span><span style="display:block;font-weight:500;font-size:17px">${label}</span><span style="font-size:13px;color:var(--pm)">${sub}</span></span><span class="stepper"><button data-qstep="${key}|-1" aria-label="Fewer ${label.toLowerCase()}" ${val<=0?'disabled':''}>−</button><input class="qin" id="q-${key}" type="number" inputmode="numeric" min="0" max="999" value="${val}" aria-label="${label}"><button data-qstep="${key}|1" aria-label="More ${label.toLowerCase()}">+</button></span></div>`;
+    h=`<div class="ps">${pback(E.ai?'result':'find','Change product')}<div style="display:flex;gap:12px;align-items:center">${E.url?`<img src="${E.url}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">`:''}<div><div class="pt" style="font-size:26px">How many boxes?</div><div style="color:var(--pm);margin-top:4px;font-size:14px">${esc(pn(c))} · ${esc(c.flavor)}</div></div></div>
+    <div style="color:var(--pm);font-size:14px">Count what's left in the store, back stock included.</div>
+    ${E.aiBoxes!=null?`<div class="pbanner">The AI counted ${E.aiBoxes} box${E.aiBoxes===1?'':'es'} in your photo. Check the number before you continue.</div>`:''}
+    <div class="pcard" style="display:flex;flex-direction:column;gap:4px">${step('boxes','Boxes',`1 box = ${pk} vapes`,q.boxes)}<div style="height:1px;background:#26262A"></div>${step('loose','Loose vapes','From an opened box',q.loose)}</div>
+    <div class="qtotal"><span>Total on hand</span><b id="q-total">${u} vape${u===1?'':'s'}</b></div>
+    <div style="flex:1"></div><button class="pbtn" data-act="qnext">Next</button>${u===0?'':'<button class="pbtn2" data-act="qzero">None left</button>'}</div>`;
   } else if(E.screen==='status'){
     const rid=st+'__'+c.id,r=REPS.find(x=>x.rid===rid&&x.live);
-    h=`<div class="ps">${pback(E.ai?'result':'find','Change product')}<div style="display:flex;gap:12px;align-items:center">${E.url?`<img src="${E.url}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">`:''}<div><div class="pt" style="font-size:22px">${esc(pn(c))} · ${esc(c.flavor)}</div><div style="color:var(--pm);margin-top:4px;font-size:14px">${esc(pmeta(c))} · ${esc(storeName(st))}</div></div></div>
+    const qq={boxes:E.qty.boxes,loose:E.qty.loose,units:E.qty.boxes*packOf(c)+E.qty.loose};
+    h=`<div class="ps">${pback('qty','Change quantity')}<div style="display:flex;gap:12px;align-items:center">${E.url?`<img src="${E.url}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">`:''}<div><div class="pt" style="font-size:22px">${esc(pn(c))} · ${esc(c.flavor)}</div><div style="color:var(--pm);margin-top:4px;font-size:14px">${esc(pmeta(c))} · ${esc(storeName(st))}</div></div></div>
+    <button class="qsum" data-act="qty"><span>On hand</span><b>${qtyTxt(qq)}</b><span class="d">Change</span></button>
     ${r?`<div class="pbanner">Already reported ${r.subs.length}× ${r.state==='ordered'?'and marked ordered':''}. Yours gets added to it.</div>`:''}
     <div style="display:flex;flex-direction:column;gap:8px">${Object.keys(ST).map(k=>`<button class="opt ${E.status===k?'on':''}" data-status="${k}" aria-pressed="${E.status===k}"><span class="st st-${k}"><i></i></span><span><span style="display:block;font-weight:500">${ST[k].label}</span><span style="display:block;font-size:13px;color:var(--pm)">${ST[k].sub}</span></span></button>`).join('')}</div>
     <input class="pin" id="e-note" value="${esc(E.note)}" placeholder="Add a note (optional)" aria-label="Note" maxlength="300">
@@ -480,12 +503,12 @@ function phoneHTML(){
     const l=E.last;
     h=`<div class="ps"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center"><div style="width:64px;height:64px;border-radius:32px;background:#F4F4F5;color:#0B0B0D;display:flex;align-items:center;justify-content:center">${ic('check')}</div>
     <div class="pt">Sent</div><div style="color:var(--pm)">${l.prev>0?'Added to the existing report · '+(l.prev+1)+' reports so far':'Your manager can see it now.'}</div>
-    <div class="pcard" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span><span style="display:block;font-weight:500">${esc(pn(P(l.pid)))}</span><span style="font-size:13px;color:var(--pm)">${esc(P(l.pid).flavor)}</span></span>${pill(l.status)}</div></div>
+    <div class="pcard" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span><span style="display:block;font-weight:500">${esc(pn(P(l.pid)))}</span><span style="font-size:13px;color:var(--pm)">${esc(P(l.pid).flavor)}${l.qty?' · '+qtyTxt(l.qty):''}</span></span>${pill(l.status)}</div></div>
     <button class="pbtn" data-act="cam">Scan another</button><button class="pbtn2" data-act="home">Done</button></div>`;
   }
   if(E.sel){const s=D.subs.find(x=>x.id===E.sel);if(s){const p=P(s.pid),r=D.reports[s.rid],live=r&&r.cycle===s.cycle&&(r.state==='open'||r.state==='ordered'),canEdit=live&&isToday(s.at);
     h+=`<div class="sheet" data-act="closesheet"><div role="dialog" aria-label="Report details"><span class="grab"></span><div><div style="font-size:20px;font-weight:600">${esc(pn(p))} · ${esc(p.flavor)}</div><div style="color:var(--pm);font-size:14px">${esc(pmeta(p))} · ${esc(storeName(s.store))}</div></div>
-    <div style="color:var(--pm);font-size:13px">You reported it ${esc(when(s.at).toLowerCase())}.${s.note?' Note: “'+esc(s.note)+'”':''}</div>
+    <div style="color:var(--pm);font-size:13px">Reported ${esc(when(s.at).toLowerCase())}.${s.qty?' On hand: '+esc(qtyTxt(s.qty))+'.':''}${s.note?' Note: “'+esc(s.note)+'”':''}</div>
     ${canEdit?`<div style="display:flex;flex-direction:column;gap:6px">${Object.keys(ST).map(k=>`<button class="opt ${s.status===k?'on':''}" data-fix="${k}" style="padding:12px 14px"><span class="st st-${k}"><i></i></span><span style="font-weight:500">${ST[k].label}</span></button>`).join('')}</div>`:`<div class="pbanner">${live?"Only today's reports can be changed.":'Your manager closed this report.'}</div>`}
     <button class="pbtn" data-again="${esc(s.pid)}">Report it again</button><button class="pbtn2" data-act="closesheet">Close</button></div></div>`;}}
   return h;
@@ -515,10 +538,11 @@ Rules:
 - Pick the regular-strength item unless the package or tag shows 0%, "Zero Nicotine" or 2%.
 - If the photo shows an empty display slot or shelf tag, set emptyDisplay true and match the product named on the tag.
 - If it is a vape or smoke shop product that is not in the catalog, set notInCatalog true and fill suggestedNew from what you can read.
+- Count how many full retail boxes (sealed packs of this product) you can see and put the number in boxesVisible. Use null if no boxes are visible or you can't tell.
 - Use "" for anything you cannot read. Never invent text.
 
 Reply with only this JSON:
-{"seen":{"brand":"","model":"","flavor":"","puffs":"","nicotine":""},"matches":[{"id":"","confidence":0.0}],"emptyDisplay":false,"multipleProducts":false,"notInCatalog":false,"suggestedNew":{"brand":"","line":"","flavor":"","puffs":"","strength":""}}
+{"seen":{"brand":"","model":"","flavor":"","puffs":"","nicotine":""},"matches":[{"id":"","confidence":0.0}],"emptyDisplay":false,"multipleProducts":false,"boxesVisible":null,"notInCatalog":false,"suggestedNew":{"brand":"","line":"","flavor":"","puffs":"","strength":""}}
 Give at most 3 matches, best first. matches may be empty.`;
 }
 function cleanAI(j){
@@ -529,7 +553,7 @@ function cleanAI(j){
   const top=uniq[0],sec=uniq[1];
   const band=top&&top.confidence>=0.85&&(!sec||top.confidence-sec.confidence>=0.15)?'high':top&&top.confidence>=0.3?'medium':'low';
   const sn=j.suggestedNew&&typeof j.suggestedNew==='object'?j.suggestedNew:{};
-  return {seen:{brand:s(seen.brand),model:s(seen.model),flavor:s(seen.flavor),puffs:s(seen.puffs),nicotine:s(seen.nicotine)},matches:band==='low'?[]:uniq.slice(0,3),allMatches:uniq.slice(0,3),band,emptyDisplay:!!j.emptyDisplay,multipleProducts:!!j.multipleProducts,notInCatalog:!!j.notInCatalog,suggestedNew:{brand:s(sn.brand),line:s(sn.line),flavor:s(sn.flavor),puffs:s(sn.puffs),strength:s(sn.strength)}};
+  return {seen:{brand:s(seen.brand),model:s(seen.model),flavor:s(seen.flavor),puffs:s(seen.puffs),nicotine:s(seen.nicotine)},matches:band==='low'?[]:uniq.slice(0,3),allMatches:uniq.slice(0,3),band,emptyDisplay:!!j.emptyDisplay,boxesVisible:Number.isInteger(j.boxesVisible)&&j.boxesVisible>=0&&j.boxesVisible<200?j.boxesVisible:null,multipleProducts:!!j.multipleProducts,notInCatalog:!!j.notInCatalog,suggestedNew:{brand:s(sn.brand),line:s(sn.line),flavor:s(sn.flavor),puffs:s(sn.puffs),strength:s(sn.strength)}};
 }
 const AIERR={not_granted:'AI scanning was not allowed, so pick the product below. Reload the page to be asked again.',not_declared:'AI isn\'t switched on for this page. Pick the product below.',images_unavailable:'Photo AI isn\'t available in this view. Pick the product below.',sampling_disabled:'AI isn\'t available on this account. Pick the product below.',rate_limited:'Too many scans at once. Wait a moment, or pick the product below.',image_rejected:'That photo couldn\'t be read. Try another photo, or pick the product below.',refused:'The AI couldn\'t help with that photo. Pick the product below.',invalid_json:'The AI\'s answer was garbled. Try the photo again, or pick the product below.',session_expired:'Your session expired. Sign in again to use AI.'};
 async function runAI(file){
@@ -571,8 +595,9 @@ async function submitReport(){
     const cur=D.reports[rid],live=cur&&(cur.state==='open'||cur.state==='ordered');let cycle,prev=0;
     if(live){cycle=cur.cycle;prev=D.subs.filter(s=>s.rid===rid&&s.cycle===cycle).length;await W(()=>db.doc('reports/'+rid).update({updatedAt:now()}));}
     else{cycle=(cur&&cur.cycle||0)+1;await W(()=>db.doc('reports/'+rid).set({pid,store:st,state:'open',cycle,openedAt:now(),updatedAt:now(),prevClosedAt:cur&&cur.closedAt||null,hist:[]}));}
-    await W(()=>db.collection('subs').add({rid,cycle,pid,store:st,by:ME,status,note:E.note.trim().slice(0,300),at:now(),photo,ai}));
-    E.last={pid,status,prev};E.screen='done';E.ai=null;
+    const pk=packOf(P(pid)),qty={boxes:E.qty.boxes,loose:E.qty.loose,pack:pk,units:E.qty.boxes*pk+E.qty.loose};
+    await W(()=>db.collection('subs').add({rid,cycle,pid,store:st,by:ME,status,note:E.note.trim().slice(0,300),at:now(),photo,ai,qty}));
+    E.last={pid,status,prev,qty};E.screen='done';E.ai=null;
   }catch(e){fail(e);}
   E.busy=false;render();
 }
@@ -588,7 +613,7 @@ async function saveNewProduct(fromPhone){
     const ref=await W(()=>db.collection('products').add(body));
     D.products[ref.id]=body;rebuildProducts();
     addLog(`added product ${body.brand} ${body.line} ${body.flavor} (${body.via})`,fromPhone?shopStore():null);
-    if(fromPhone){E.busy=false;E.chosen='x-'+ref.id;E.status=E.ai&&E.ai.emptyDisplay?'display':null;E.screen='status';render();}
+    if(fromPhone){E.busy=false;startQty('x-'+ref.id);render();}
     else{S.np={brand:'',line:'',flavor:'',puffs:'',strength:'5%'};S.npAI=false;S.npNote='';S.np_err='';S.drawer=null;render();toast('Product added.');}
   }catch(e){if(fromPhone){E.busy=false;render();}fail(e);}
 }
@@ -651,7 +676,7 @@ function reportsHTML(){
   const ids=scopeIds(),L=liveIn(ids),rows=shownReps(),cnt=s=>L.filter(r=>r.status===s).length;
   [...S.checked].forEach(id=>{if(!rows.find(r=>r.rid===id))S.checked.delete(id);});
   const fc=(S.fline!=='all')+(S.frange!=='all')+(S.fgroup!=='none')+(!S.fordered);
-  const rowH=r=>{const p=P(r.pid);return `<div class="tr r-cols click ${S.sel===r.rid?'sel':''}" data-row="${esc(r.rid)}" tabindex="0" role="button" aria-label="Open ${esc(pn(p)+' '+p.flavor)}"><input type="checkbox" data-check="${esc(r.rid)}" ${S.checked.has(r.rid)?'checked':''} aria-label="Select"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="sm mut">${esc(pmeta(p))}</span></span><span>${pill(r.status)}</span><span class="x">${r.subs.length}<span class="mut"> from ${r.people.length}</span></span><span class="x mut">${when(r.last)}</span><span class="x mut">${ids.length>1?esc(storeName(r.store)):''}</span><span class="x">${r.state==='ordered'?'<span class="tag">Ordered</span>':r.prev?'<span class="tag">Again</span>':''}</span></div>`;};
+  const rowH=r=>{const p=P(r.pid);return `<div class="tr r-cols click ${S.sel===r.rid?'sel':''}" data-row="${esc(r.rid)}" tabindex="0" role="button" aria-label="Open ${esc(pn(p)+' '+p.flavor)}"><input type="checkbox" data-check="${esc(r.rid)}" ${S.checked.has(r.rid)?'checked':''} aria-label="Select"><span><span style="display:block;font-weight:500">${esc(pn(p))} · ${esc(p.flavor)}</span><span class="sm mut">${esc(pmeta(p))}${r.qty?' · <b style="font-weight:500;color:var(--ink)">'+r.qty.units+' on hand</b>':''}</span></span><span>${pill(r.status)}</span><span class="x">${r.subs.length}<span class="mut"> from ${r.people.length}</span></span><span class="x mut">${when(r.last)}</span><span class="x mut">${ids.length>1?esc(storeName(r.store)):''}</span><span class="x">${r.state==='ordered'?'<span class="tag">Ordered</span>':r.prev?'<span class="tag">Again</span>':''}</span></div>`;};
   let body;if(S.fgroup==='none')body=rows.map(rowH).join('');else{const key=r=>S.fgroup==='line'?pn(P(r.pid)):S.fgroup==='family'?P(r.pid).family:storeName(r.store);const ks=[...new Set(rows.map(key))].sort();body=ks.map(k=>{const g=rows.filter(r=>key(r)===k);return `<div class="grp">${esc(k)} · ${g.length}</div>`+g.map(rowH).join('');}).join('');}
   return phead('Reports','One report per product and store. New scans of the same item merge in.',`<button class="btn2" data-act="export">${ic('dl')}Export</button>`)+
   `<div class="stats"><div><span class="sm mut">Open</span><b>${L.length}</b></div><div><span class="sm mut">Store is out</span><b style="color:var(--store)">${cnt('store')}</b></div><div><span class="sm mut">Shelf empty</span><b>${cnt('display')}</b></div><div><span class="sm mut">Running low</span><b>${cnt('low')}</b></div></div>
@@ -674,19 +699,19 @@ function reportDrawer(){
   const others=PRODUCTS.filter(x=>x.active&&x.id!==r.pid&&(x.lineId===p.lineId||p.lineId==='staff'));
   return `<div class="dhead"><div><div class="xs mut" style="margin-bottom:4px">${esc(p.edition)} · ${esc(storeName(r.store))}</div><h2 style="font-size:22px">${esc(pn(p))}</h2><div style="font-size:17px;margin-top:2px">${esc(p.flavor)}</div><div class="mut sm" style="margin-top:2px">${esc(pmeta(p))} · ${esc(p.family)}</div>
   <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">${pill(r.status)}<span class="tag">${STATE[r.state]}</span>${r.prev?'<span class="tag">Reported again within 30 days</span>':''}</div></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
-  <div class="dbody"><div class="sect"><h3>${r.subs.length} REPORT${r.subs.length===1?'':'S'}</h3>${r.subs.some(s=>s.photo)?`<div class="thumbs">${r.subs.filter(s=>s.photo).map(s=>`<a class="thumb" href="/_blob/${esc(s.photo)}" target="_blank" rel="noopener"><img src="/_blob/${esc(s.photo)}" alt="Photo from ${esc(nm(s.by))}"></a>`).join('')}</div>`:''}
-  <div class="list">${r.subs.map(s=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(nm(s.by))}</span><span class="xs mut">${when(s.at)} · ${s.ai?AIO[s.ai.outcome]||'':'picked manually'}${s.ai&&s.ai.outcome==='corrected'&&s.ai.suggested?' (AI said '+esc(P(s.ai.suggested).flavor)+')':''}</span></span>${pill(s.status)}</div>`).join('')}</div></div>
+  <div class="dbody">${r.qty?`<div class="sect"><h3>ON HAND</h3><div style="font-size:22px;font-weight:600">${r.qty.units} vape${r.qty.units===1?'':'s'}</div><span class="sm mut">${r.qty.boxes} box${r.qty.boxes===1?'':'es'} of ${r.qty.pack}${r.qty.loose?' + '+r.qty.loose+' loose':''} · latest count</span></div>`:''}<div class="sect"><h3>${r.subs.length} REPORT${r.subs.length===1?'':'S'}</h3>${r.subs.some(s=>s.photo)?`<div class="thumbs">${r.subs.filter(s=>s.photo).map(s=>`<a class="thumb" href="/_blob/${esc(s.photo)}" target="_blank" rel="noopener"><img src="/_blob/${esc(s.photo)}" alt="Photo from ${esc(nm(s.by))}"></a>`).join('')}</div>`:''}
+  <div class="list">${r.subs.map(s=>`<div class="li"><span><span style="display:block;font-weight:500">${esc(nm(s.by))}</span><span class="xs mut">${when(s.at)}${s.qty?' · '+esc(qtyTxt(s.qty)):''} · ${s.ai?AIO[s.ai.outcome]||'':'picked manually'}${s.ai&&s.ai.outcome==='corrected'&&s.ai.suggested?' (AI said '+esc(P(s.ai.suggested).flavor)+')':''}</span></span>${pill(s.status)}</div>`).join('')}</div></div>
   <div class="sect"><h3>HISTORY</h3><div class="tl">${tl.map(x=>`<div><span>${x.text}<span class="xs mut" style="display:block">${when(x.at)}</span></span></div>`).join('')}</div></div>
   <div class="sect"><h3>WRONG PRODUCT?</h3><div style="display:flex;gap:8px"><select class="sel" id="mfix" aria-label="Correct product"><option value="">Pick the right flavor…</option>${others.map(o=>`<option value="${esc(o.id)}">${esc(o.flavor+' · '+o.strength+(o.edition!=='Core'?' · '+o.edition:''))}</option>`).join('')}</select><button class="btn2" data-act="move">Move</button></div><span class="xs mut">If that flavor already has an open report here, they merge.</span></div>
   <div class="sect"><h3>DISMISS</h3><div style="display:flex;gap:8px"><select class="sel" id="mreason" aria-label="Reason"><option>Counted wrong</option><option>Not something we carry</option><option>Duplicate</option></select><button class="btn2 danger" data-state="dismissed">Dismiss</button></div></div></div>
   <div class="dfoot"><button class="btn" style="flex:1" data-state="ordered" ${r.state==='ordered'?'disabled':''}>${r.state==='ordered'?'Ordered':'Mark ordered'}</button><button class="btn2" style="flex:1" data-state="restocked">Mark restocked</button></div>`;
 }
-function exportRows(){return shownReps().map(r=>{const p=P(r.pid);return {r,p,row:[p.brand,p.line,p.flavor,p.strength,p.puffs,p.edition,ST[r.status].label,STATE[r.state],r.subs.length,storeName(r.store),when(r.last),'']};});}
-const EXPCOLS=['Brand','Product','Flavor','Nicotine','Puffs','Edition','Status','State','Reports','Store','Last reported','Qty to order'];
+function exportRows(){return shownReps().map(r=>{const p=P(r.pid);return {r,p,row:[p.brand,p.line,p.flavor,p.strength,p.puffs,p.edition,ST[r.status].label,STATE[r.state],r.qty?r.qty.boxes:'',r.qty?r.qty.units:'',packOf(p),r.subs.length,storeName(r.store),when(r.last),'']};});}
+const EXPCOLS=['Brand','Product','Flavor','Nicotine','Puffs','Edition','Status','State','Boxes on hand','Vapes on hand','Per box','Reports','Store','Last reported','Boxes to order'];
 function exportModal(){
   const rows=exportRows(),by={};rows.forEach(x=>{const k=pn(x.p);(by[k]=by[k]||[]).push(x);});
   return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="font-size:22px">Order sheet</h2><p class="mut sm" style="margin:4px 0 0">${esc(D.config.name)} · ${esc(scopeIds().map(storeName).join(', '))} · ${rows.length} item${rows.length===1?'':'s'}</p></div><button class="x-btn" data-act="close" aria-label="Close">${ic('x')}</button></div>
-  <div>${Object.keys(by).sort().map(k=>`<div style="margin-bottom:14px"><div class="b" style="padding-bottom:6px;border-bottom:1px solid var(--ink)">${esc(k)}</div>${by[k].map(x=>`<div class="tr" style="grid-template-columns:minmax(0,2fr) 1.2fr 70px;padding:9px 0"><span><b style="font-weight:500">${esc(x.p.flavor)}</b> <span class="mut">${esc(x.p.strength)}${x.p.edition!=='Core'?' · '+esc(x.p.edition):''}</span></span><span>${pill(x.r.status)}</span><span class="mono mut" style="text-align:right">qty ___</span></div>`).join('')}</div>`).join('')||'<div class="empty">Nothing to order right now.</div>'}</div>
+  <div>${Object.keys(by).sort().map(k=>`<div style="margin-bottom:14px"><div class="b" style="padding-bottom:6px;border-bottom:1px solid var(--ink)">${esc(k)}</div>${by[k].map(x=>`<div class="tr" style="grid-template-columns:minmax(0,2fr) 1.2fr 90px 70px;padding:9px 0"><span><b style="font-weight:500">${esc(x.p.flavor)}</b> <span class="mut">${esc(x.p.strength)}${x.p.edition!=='Core'?' · '+esc(x.p.edition):''}</span></span><span>${pill(x.r.status)}</span><span class="sm" style="text-align:right">${x.r.qty?x.r.qty.boxes+' box'+(x.r.qty.boxes===1?'':'es')+(x.r.qty.loose?' +'+x.r.qty.loose:''):'<span class="mut">—</span>'}</span><span class="mono mut" style="text-align:right">order ___</span></div>`).join('')}</div>`).join('')||'<div class="empty">Nothing to order right now.</div>'}</div>
   ${rows.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${downloads?`<button class="btn" data-act="xlsx">${ic('dl')}Download Excel</button><button class="btn2" data-act="csv">${ic('dl')}Download CSV</button>`:''}<button class="btn2" data-act="copycsv">${ic('copy')}Copy CSV</button><span class="sm mut" id="expmsg"></span></div>`:''}`;
 }
 async function doExport(kind){
@@ -699,10 +724,10 @@ async function doExport(kind){
       const aoa=[[D.config.name+' · Order sheet · '+new Date().toLocaleDateString()],[],EXPCOLS];
       const by={};rows.forEach(x=>{const k=pn(x.p);(by[k]=by[k]||[]).push(x);});
       Object.keys(by).sort().forEach(k=>{aoa.push([k]);by[k].forEach(x=>aoa.push(x.row));aoa.push([]);});
-      const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:12},{wch:26},{wch:9},{wch:14},{wch:15},{wch:13},{wch:10},{wch:8},{wch:14},{wch:18},{wch:12}];
+      const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:12},{wch:26},{wch:9},{wch:14},{wch:15},{wch:13},{wch:10},{wch:13},{wch:13},{wch:8},{wch:8},{wch:14},{wch:18},{wch:14}];
       const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Order sheet');
-      const subs=D.subs.filter(s=>scopeIds().includes(s.store)).map(s=>{const p=P(s.pid);return [p.brand,p.line,p.flavor,p.strength,ST[s.status]?ST[s.status].label:'',storeName(s.store),nm(s.by),when(s.at),s.note||'',s.ai?AIO[s.ai.outcome]:'picked manually'];});
-      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Brand','Product','Flavor','Nicotine','Status','Store','Reported by','When','Note','AI']].concat(subs)),'All submissions');
+      const subs=D.subs.filter(s=>scopeIds().includes(s.store)).map(s=>{const p=P(s.pid);return [p.brand,p.line,p.flavor,p.strength,ST[s.status]?ST[s.status].label:'',s.qty?s.qty.boxes:'',s.qty?s.qty.loose:'',s.qty?s.qty.units:'',storeName(s.store),nm(s.by),when(s.at),s.note||'',s.ai?AIO[s.ai.outcome]:'picked manually'];});
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Brand','Product','Flavor','Nicotine','Status','Boxes','Loose','Vapes on hand','Store','Reported by','When','Note','AI']].concat(subs)),'All submissions');
       const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
       await downloads.save({filename:base+'.xlsx',data:new Blob([buf])});msg.textContent='Saved.';
     }
@@ -767,6 +792,7 @@ function settingsHTML(){
   <div class="sect2"><h3>STORES</h3><div class="card" style="overflow:hidden"><div class="tr s-cols th"><span>Store</span><span>Manager</span><span class="x">Staff</span><span class="x">Open</span><span class="x">Out</span></div>
   ${stores().map(st=>{const Rx=liveIn([st.id]),inS=([id,m])=>m.active!==false&&((m.stores||[]).includes('*')||(m.stores||[]).includes(st.id));const mg=Object.entries(D.members).filter(x=>x[1].role==='manager'&&inS(x)).map(([id])=>nm(id));return `<div class="tr s-cols"><span><input class="in" style="min-height:34px;font-weight:500" data-rename="${esc(st.id)}" value="${esc(st.name)}" aria-label="Store name"></span><span class="sm ${mg.length?'':'mut'}">${esc(mg.join(', ')||'No manager yet')}</span><span class="x">${Object.entries(D.members).filter(x=>x[1].role==='employee'&&inS(x)).length}</span><span class="x">${Rx.length}</span><span class="x" style="color:var(--store)">${Rx.filter(r=>r.status==='store').length}</span></div>`;}).join('')}</div>
   <div style="display:flex;gap:8px;max-width:440px;margin-top:10px"><input class="in" id="newstore" value="${esc(S.newStore)}" placeholder="New store name" aria-label="New store name" maxlength="40"><button class="btn2" data-act="addstore">Add store</button></div></div>
+  <div class="sect2"><h3>BOX SIZES</h3><div class="card">${LINES.map(l=>`<div class="setrow"><span><b style="font-weight:500">${esc(l.brand+' '+l.line)}</b><span class="sm mut" style="display:block">Vapes per box</span></span><input class="in" type="number" min="1" max="100" inputmode="numeric" style="width:90px;text-align:center" data-pack="${l.id}" value="${packOf({lineId:l.id})}" aria-label="Vapes per box for ${esc(l.brand+' '+l.line)}"></div>`).join('')}</div><p class="xs mut">Used to turn box counts into vapes on hand. Products added by staff default to 5.</p></div>
   <div class="sect2"><h3>AI ACCURACY</h3>${n?`<div class="stats"><div><span class="sm mut">AI scans</span><b>${n}</b></div><div><span class="sm mut">First guess right</span><b>${pc('top1')}%</b></div><div><span class="sm mut">Picked from suggestions</span><b>${pc('topk')}%</b></div><div><span class="sm mut">Corrected</span><b>${pc('corrected')}%</b></div></div>
   ${corr.length?`<div class="card cardpad"><h3 style="font-size:15px">Recent corrections</h3><div class="list" style="margin-top:6px">${corr.map(x=>`<div class="li"><span class="sm"><span class="mut">AI said</span> ${esc(P(x.ai.suggested).flavor)} <span class="mut">→</span> <b style="font-weight:500">${esc(P(x.pid).flavor)}</b><span class="xs mut" style="display:block">${esc(pn(P(x.pid)))} · ${esc(nm(x.by))} · ${when(x.at)}</span></span></div>`).join('')}</div></div>`:''}`:`<div class="card cardpad"><p class="mut" style="margin:0">No AI scans yet. Accuracy shows up here once people scan products.</p></div>`}
   <p class="xs mut">Each scan runs on the signed-in person's own Claude account. ${sample&&AI_IMG?'':'Photo AI is not available in this view.'}</p></div>`;
@@ -782,6 +808,7 @@ function renderLayer(){
 }
 
 /* ---------- Events ---------- */
+function startQty(pid){E.chosen=pid;E.status=E.ai&&E.ai.emptyDisplay?'display':null;E.autoSt=true;E.aiBoxes=E.ai&&E.ai.boxesVisible!=null&&!E.ai.emptyDisplay?E.ai.boxesVisible:null;E.qty={boxes:E.aiBoxes||0,loose:0};E.screen='qty';}
 function resetE(){if(E.ctl){E.ctl.abort();E.ctl=null;}Object.assign(E,{screen:'home',tab:'home',ai:null,aiErr:'',sel:null,chosen:null,status:null,note:'',q:'',busy:false});}
 function setView(v,st,uid){S.viewAs=v;S.viewStore=st;S.viewUid=uid;lsSet('viewAs',v);lsSet('viewStore',st);lsSet('viewUid',uid);S.picker=false;S.scan=false;S.tab='';S.drawer=null;S.modal=null;S.fstore='all';resetE();window.scrollTo(0,0);render();}
 let filePurpose='scan';
@@ -796,7 +823,7 @@ document.addEventListener('click',async e=>{
   if(a==='setup'){const name=S.setupName.trim(),list=S.setupStores.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);
     if(!name||!list.length){S.setupErr=!name?'Enter your business name.':'Add at least one store.';return render();}
     S.busy=true;render();
-    try{await W(()=>db.doc('biz/config').set({name:name.slice(0,60),stores:list.map((n,i)=>({id:'s'+(i+1)+'-'+Date.now().toString(36),name:n.slice(0,40)})),createdAt:now(),owner:ME}));addLog('set up the business',null);S.tab='team';}catch(err){fail(err);}
+    try{await W(()=>db.doc('biz/config').set({name:name.slice(0,60),stores:list.map((n,i)=>({id:'s'+(i+1)+'-'+Date.now().toString(36),name:n.slice(0,40)})),packs:{raz25:5,feen50:5,beri50:5},createdAt:now(),owner:ME}));addLog('set up the business',null);S.tab='team';}catch(err){fail(err);}
     S.busy=false;return render();}
   if(a==='join'){const code=S.joinCode.toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(OWNER){S.joinErr="You're the owner, so you don't need a code. Share the code with the person you're adding.";return render();}
@@ -829,12 +856,16 @@ document.addEventListener('click',async e=>{
     if(a==='newai'){const sn=E.ai.suggestedNew,se=E.ai.seen;E.np={brand:sn.brand||se.brand,line:sn.line||se.model,flavor:sn.flavor||se.flavor,puffs:sn.puffs||se.puffs,strength:sn.strength||se.nicotine||'5%',fromAI:true};E.screen='new';return render();}
     if(a==='newblank'){E.np={brand:'',line:'',flavor:E.q.trim(),puffs:'',strength:'5%',fromAI:false};E.screen='new';return render();}
     if(a==='savenew')return saveNewProduct(true);
-    if(d.pick){E.chosen=d.pick;E.status=E.ai&&E.ai.emptyDisplay?'display':null;E.screen='status';return render();}
-    if(d.status){E.status=d.status;return render();}
+    if(d.pick){startQty(d.pick);return render();}
+    if(d.status){E.status=d.status;E.autoSt=false;return render();}
     if(a==='submit')return submitReport();
     if(d.hist){E.sel=d.hist;return render();}
     if(d.fix){const s=D.subs.find(x=>x.id===E.sel);if(!s)return;const old=s.status;E.sel=null;try{await W(()=>db.doc('subs/'+s.id).update({status:d.fix,editedAt:now()}));addLog(`changed a report on ${pn(P(s.pid))} ${P(s.pid).flavor} from ${ST[old].label.toLowerCase()} to ${ST[d.fix].label.toLowerCase()}`,s.store);toast('Changed to '+ST[d.fix].label);}catch(err){fail(err);}return render();}
-    if(d.again){E.sel=null;E.ai=null;if(E.url){URL.revokeObjectURL(E.url);E.url=null;}E.blob=null;E.chosen=d.again;E.status=null;E.note='';E.screen='status';return render();}
+    if(d.again){E.sel=null;E.ai=null;if(E.url){URL.revokeObjectURL(E.url);E.url=null;}E.blob=null;E.note='';startQty(d.again);return render();}
+    if(d.qstep){const[k,dv]=d.qstep.split('|');E.qty[k]=Math.max(0,Math.min(999,(E.qty[k]||0)+Number(dv)));return render();}
+    if(a==='qty'){E.screen='qty';return render();}
+    if(a==='qzero'){E.qty={boxes:0,loose:0};E.status=E.ai&&E.ai.emptyDisplay?'display':'store';E.screen='status';return render();}
+    if(a==='qnext'){const u=E.qty.boxes+E.qty.loose;if(!E.status||E.autoSt)E.status=u===0?(E.ai&&E.ai.emptyDisplay?'display':'store'):(E.ai&&E.ai.emptyDisplay?'display':null);E.autoSt=true;E.screen='status';return render();}
     return;
   }
   /* dashboard + layer */
@@ -877,7 +908,8 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='su-name')S.setupName=t.value;else if(t.id==='su-stores')S.setupStores=t.value;else if(t.id==='jc')S.joinCode=t.value;
   else if(t.id==='e-q'){E.q=t.value;const r=$('e-res');if(r)r.innerHTML=prodRows(searchList(E.q),'pick');}
-  else if(t.id==='e-note')E.note=t.value;else if(t.dataset.np)E.np[t.dataset.np]=t.value;
+  else if(t.id==='e-note')E.note=t.value;
+  else if(t.id==='q-boxes'||t.id==='q-loose'){const k=t.id.slice(2);E.qty[k]=Math.max(0,Math.min(999,parseInt(t.value,10)||0));const c=P(E.chosen),u=E.qty.boxes*packOf(c)+E.qty.loose,el=$('q-total');if(el)el.textContent=u+' vape'+(u===1?'':'s');const mb=document.querySelector(`[data-qstep='${k}|-1']`);if(mb)mb.disabled=E.qty[k]<=0;}else if(t.dataset.np)E.np[t.dataset.np]=t.value;
   else if(t.id==='q'){S.q=t.value;render();}else if(t.id==='cq'){S.cq=t.value;render();}
   else if(t.dataset.snp)S.np[t.dataset.snp]=t.value;else if(t.id==='inv-label')S.inv.label=t.value;else if(t.id==='newstore')S.newStore=t.value;});
 document.addEventListener('change',async e=>{const t=e.target;
@@ -888,6 +920,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='inv-role'){S.inv.role=t.value;return;}if(t.id==='inv-store'){S.inv.store=t.value;return;}
   if(t.dataset.mrole){try{await W(()=>db.doc('members/'+t.dataset.mrole).update({role:t.value}));addLog(`made ${nm(t.dataset.mrole)} ${t.value==='manager'?'a manager':'an employee'}`,null);}catch(err){fail(err);}return;}
   if(t.dataset.mstore){try{await W(()=>db.doc('members/'+t.dataset.mstore).update({stores:[t.value]}));addLog(`moved ${nm(t.dataset.mstore)} to ${t.value==='*'?'all stores':storeName(t.value)}`,null);}catch(err){fail(err);}return;}
+  if(t.dataset.pack){const v=Math.max(1,Math.min(100,parseInt(t.value,10)||5));const packs=Object.assign({},D.config.packs||{});packs[t.dataset.pack]=v;try{await W(()=>db.doc('biz/config').update({packs}));toast('Box size saved.');}catch(err){fail(err);}return;}
   if(t.dataset.rename){const n=t.value.trim();if(!n)return render();try{await W(()=>db.doc('biz/config').update({stores:stores().map(s=>s.id===t.dataset.rename?{id:s.id,name:n.slice(0,40)}:s)}));}catch(err){fail(err);}return;}
 });
 document.addEventListener('keydown',e=>{
